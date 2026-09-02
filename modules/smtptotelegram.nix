@@ -19,6 +19,24 @@
     ports = [
       "127.0.0.1:25:2525"
     ];
-
   };
+
+  environment.systemPackages = [ pkgs.msmtp ];
+
+    environment.etc."msmtprc".text = ''
+      defaults
+      host 127.0.0.1
+      port 25
+      tls off
+      auth off
+      from smartd@nix-server.com
+
+      account default
+      host 127.0.0.1
+      port 25
+      tls off
+      auth off
+    '';
+
+
 }

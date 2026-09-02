@@ -98,7 +98,21 @@
 
   services.smartd = {
     enable = true;
-    defaults.monitored = "-a -o on -S on -n standby,q -s (S/../.././02|L/../../6/03)";
+    autodetect = false;
+    devices = [
+      { device = "/dev/sdb"; options = "-a -o on -S on -n standby,q -s (S/../.././02|L/../../6/03)"; }
+      { device = "/dev/sdc"; options = "-a -o on -S on -n standby,q -s (S/../.././02|L/../../6/03)"; }
+      { device = "/dev/sdd"; options = "-a -o on -S on -n standby,q -s (S/../.././02|L/../../6/03)"; }
+    ];
+    notifications = {
+      mail = {
+        enable = true;
+        mailer = "${pkgs.msmtp}/bin/msmtp";
+        sender = "smartd@nix-server";
+        recipient = "felix@ethren.eu";  # doesn't need to be real — smtp_to_telegram just forwards whatever hits :25
+      };
+      #test = true;  # sends one test notification at smartd startup — remove once confirmed working
+    };
   };
 
 }
