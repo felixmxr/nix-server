@@ -98,7 +98,7 @@
 
   services.smartd = {
     enable = true;
-    extraOptions = [ "-n" "standby" ];
+    defaults.monitored = "-a -o on -S on -n standby,q -s (S/../.././02|L/../../6/03)";
   };
 
 }
