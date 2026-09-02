@@ -19,6 +19,7 @@
 
       modules = [
         ./hosts/nix-server
+        #{ nixpkgs.overlays = [ (import ./overlays/plex.nix) ]; }
       ];
     };
   };
