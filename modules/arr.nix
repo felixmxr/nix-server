@@ -27,6 +27,9 @@
   };
   users.users.qbittorrent.extraGroups = [ "media" ];  # if using the native module
   systemd.services.qbittorrent.serviceConfig.PrivateUsers = lib.mkForce false;
+  systemd.services.qbittorrent.unitConfig = {
+   RequiresMountsFor = [ "/mnt/storage/media" ];
+  };
 
   services.prowlarr = {
     enable = true;
