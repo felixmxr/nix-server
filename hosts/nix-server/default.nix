@@ -13,6 +13,7 @@
     ../../modules/smtptotelegram.nix
     ../../modules/arr.nix
     ../../modules/cache-tier.nix
+    ../../modules/claude-remote-control.nix
 
     #../../modules/services/immich.nix
     #../../modules/services/nextcloud.nix
