@@ -12,6 +12,7 @@
     ../../modules/vaultwarden.nix
     ../../modules/smtptotelegram.nix
     ../../modules/arr.nix
+    ../../modules/cache-tier.nix
 
     #../../modules/services/immich.nix
     #../../modules/services/nextcloud.nix
