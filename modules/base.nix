@@ -49,6 +49,7 @@
     powertop
     pciutils
     tree
+    claude-code
   ];
 
   programs.nano = {
