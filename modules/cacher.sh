@@ -41,8 +41,8 @@ TOCOPYP=$( echo "${ALL}" | awk -vl="$LIMIT" '{ t+=$2; if(t<l){print $0;} }' | aw
 #create list of only file paths
 TOCOPY=$( echo "${TOCOPYP}" | cut -d' ' -f3- )
 
-#find files already on the cache
-EXIST=$( find $CACHE -type f -printf '%P\n')
+#find files already on the cache (excluding the same dirs excluded from caching, so their contents are never deletion candidates)
+EXIST=$( find "${CACHE}" -regextype posix-extended -type d -regex "${CACHE}/${EXCLUDES}" -prune -o -type f -printf '%P\n')
 #create list of files on the cache to be removed
 TOREM=$( comm -23 <(echo "${EXIST}" | sort ) <(echo "${TOCOPY}" | sort) | awk NF )
 echo "done in $(($(date +%s)-start)) seconds"

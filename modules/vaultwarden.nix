@@ -8,7 +8,7 @@
       DOMAIN = "https://vaultwarden.ethren.eu";
       DATA_FOLDER = "/mnt/cache/lib/vaultwarden";
       SIGNUPS_ALLOWED = false; # flip to true briefly to create your account, then disable
-      SIGNUPS_VERIFY = true;          # if you ever re-enable, require email verify
+      SIGNUPS_VERIFY = true;          # if you ever re-enable signups, require email verify
       INVITATIONS_ALLOWED = true;
       ROCKET_ADDRESS = "127.0.0.1";
       ROCKET_PORT = 8285;
