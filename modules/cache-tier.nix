@@ -1,7 +1,7 @@
 { pkgs, lib, ... }:
 
 let
-  arrServices = [ "radarr.service" "sonarr.service" "qbittorrent.service" "prowlarr.service" ];
+  stoppedServices = [ "radarr.service" "sonarr.service" "qbittorrent.service" "prowlarr.service" "vaultwarden.service" "plex.service" ];
 
   cacherScript = pkgs.writeShellScriptBin "cacher" ''
     export PATH=${lib.makeBinPath [ pkgs.rsync pkgs.findutils pkgs.coreutils pkgs.gawk pkgs.gnugrep pkgs.gnused pkgs.bc ]}:$PATH
@@ -9,8 +9,8 @@ let
   '';
 
   nightlyCacheScript = pkgs.writeShellScriptBin "nightly-cache" ''
-    trap '${pkgs.systemd}/bin/systemctl start ${lib.concatStringsSep " " arrServices}' EXIT
-    ${pkgs.systemd}/bin/systemctl stop ${lib.concatStringsSep " " arrServices}
+    trap '${pkgs.systemd}/bin/systemctl start ${lib.concatStringsSep " " stoppedServices}' EXIT
+    ${pkgs.systemd}/bin/systemctl stop ${lib.concatStringsSep " " stoppedServices}
     ${cacherScript}/bin/cacher /mnt/storage /mnt/cache /mnt/pool 7 100M "(lib|timemachine|\.snapshots)"
   '';
 
