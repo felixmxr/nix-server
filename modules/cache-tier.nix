@@ -1,17 +1,41 @@
-{ pkgs, lib, ... }:
+{ pkgs, lib, inputs, ... }:
 
 let
   stoppedServices = [ "radarr.service" "sonarr.service" "qbittorrent.service" "prowlarr.service" "vaultwarden.service" "plex.service" ];
+
+  snapraidBtrfs = pkgs.writeShellApplication {
+    name = "snapraid-btrfs";
+
+    runtimeInputs = with pkgs; [
+      snapraid
+      snapper
+      bash
+      gawk
+      gnused
+      gnugrep
+      coreutils
+    ];
+
+    text = builtins.readFile "${inputs.snapraid-btrfs}/snapraid-btrfs";
+  };
 
   cacherScript = pkgs.writeShellScriptBin "cacher" ''
     export PATH=${lib.makeBinPath [ pkgs.rsync pkgs.findutils pkgs.coreutils pkgs.gawk pkgs.gnugrep pkgs.gnused pkgs.bc ]}:$PATH
     ${builtins.readFile ./cacher.sh}
   '';
 
+  # Services are stopped for the cache-tier move anyway, so this is also the
+  # best moment to resync SnapRAID parity: the filesystem is quiesced, and
+  # snapraid-btrfs takes a btrfs snapshot before/after the sync so a bad sync
+  # can be rolled back. Runs after cacher so parity reflects the post-move
+  # state instead of going stale until the next night's run.
   nightlyCacheScript = pkgs.writeShellScriptBin "nightly-cache" ''
+    export PATH=${lib.makeBinPath [ pkgs.snapraid snapraidBtrfs ]}:$PATH
     trap '${pkgs.systemd}/bin/systemctl start ${lib.concatStringsSep " " stoppedServices}' EXIT
     ${pkgs.systemd}/bin/systemctl stop ${lib.concatStringsSep " " stoppedServices}
     ${cacherScript}/bin/cacher /mnt/storage /mnt/cache /mnt/pool 7 100M "(lib|timemachine|\.snapshots)"
+    snapraid touch
+    snapraid-btrfs -C number sync
   '';
 
   notifyFailureScript = pkgs.writeShellScriptBin "notify-failure" ''
@@ -27,7 +51,7 @@ in
   environment.systemPackages = [ cacherScript ];
 
   systemd.services.nightly-cache = {
-    description = "Move cold media from the cache tier back to the slow pool";
+    description = "Move cold media from the cache tier back to the slow pool, then resync SnapRAID parity";
     unitConfig.OnFailure = "notify-failure@%n.service";
     serviceConfig = {
       Type = "oneshot";

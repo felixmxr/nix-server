@@ -48,16 +48,22 @@ in
     ];
   };
 
+  # The nightly-cache service (modules/cache-tier.nix) runs `snapraid-btrfs sync`
+  # itself once services are stopped and the cache tier has been moved, so the
+  # generic timeline timer stays off and the standalone sync timer is disabled
+  # below. NUMBER_LIMIT bounds the pre/post snapshots snapraid-btrfs creates
+  # each run (cleaned up via its `-C number` flag).
   services.snapper.configs = {
     data1 = {
       SUBVOLUME = "/mnt/data/data1";
       FSTYPE = "btrfs";
-  
+
       ALLOW_GROUPS = [ "storage" ];
       SYNC_ACL = true;
-    
+
       TIMELINE_CREATE = false;
       TIMELINE_CLEANUP = false;
+      NUMBER_LIMIT = 7;
     };
 
     data2 = {
@@ -69,7 +75,13 @@ in
 
       TIMELINE_CREATE = false;
       TIMELINE_CLEANUP = false;
+      NUMBER_LIMIT = 7;
     };
   };
 
+  # Sync now runs from inside nightly-cache (after the cache-tier move, while
+  # the arr/plex/vaultwarden services are stopped) instead of on its own
+  # schedule against a live filesystem.
+  systemd.services.snapraid-sync.enable = false;
+  systemd.timers.snapraid-sync.enable = false;
 }
