@@ -75,7 +75,7 @@
       "allow_other"
       "moveonenospc=1"
       "use_ino"
-      "minfreespace=250G"
+      "minfreespace=100G"
     ];
   };
 

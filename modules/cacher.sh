@@ -15,14 +15,14 @@ EXCLUDES="${6}"
 
 #copy from CACHE to SLOW: for backup and clean start
 start=`date +%s`
-echo -n "copying from ${CACHE} to ${SLOW}..."
-rsync -uaxHAXES --partial --info=progress2 "${CACHE}/" "${SLOW}/"
-echo "done in $(($(date +%s)-start)) seconds"
+echo "[$(date '+%T')] Starting backup copy: ${CACHE} -> ${SLOW}"
+rsync -uaxHAXES --partial --info=progress2,name1 "${CACHE}/" "${SLOW}/"
+echo "[$(date '+%T')] Backup copy done in $(($(date +%s)-start)) seconds"
 echo
 
 #find all files from merge that have been accessed recently and are over/under certain size limit
 start=`date +%s`
-echo -n "creating list of files..."
+echo "[$(date '+%T')] Scanning ${MERGE} for candidate files..."
 SMALL=$(find "${MERGE}" -regextype posix-extended -type d -regex "${MERGE}/${EXCLUDES}" -prune -o -type f -atime -"${DAYS}" -size -"${SIZE}" -printf '%A@ %s %P\n')
 LARGE=$(find "${MERGE}" -regextype posix-extended -type d -regex "${MERGE}/${EXCLUDES}" -prune -o -type f -atime -"${DAYS}" -size +"${SIZE}" -printf '%A@ %s %P\n')
 
@@ -45,14 +45,14 @@ TOCOPY=$( echo "${TOCOPYP}" | cut -d' ' -f3- )
 EXIST=$( find "${CACHE}" -regextype posix-extended -type d -regex "${CACHE}/${EXCLUDES}" -prune -o -type f -printf '%P\n')
 #create list of files on the cache to be removed
 TOREM=$( comm -23 <(echo "${EXIST}" | sort ) <(echo "${TOCOPY}" | sort) | awk NF )
-echo "done in $(($(date +%s)-start)) seconds"
+echo "[$(date '+%T')] File list built in $(($(date +%s)-start)) seconds"
 echo $(echo "${SMALL}" | wc -l) "small files need" $(echo "${SMALL}" | awk '{t+=$2} END{printf "%.0f",t}' | numfmt --to=iec --format="%.2f")"B to cache"
 echo
 
 #remove files from cache
 if [ ! -z "$TOREM" ]
 then
-  echo "Removing files:"
+  echo "[$(date '+%T')] Removing $(echo "$TOREM" | wc -l) stale files from cache:"
   echo "${TOREM}"
   cd $CACHE
   while IFS= read -r file ; do rm "$file" ; done <<< "$TOREM"
@@ -60,15 +60,16 @@ then
 fi
 
 #rsync files in the list from SLOW to CACHE: quiet,only update if newer, preserve file properties, show progress
-echo "Caching files:"
+start=`date +%s`
+echo "[$(date '+%T')] Caching $(echo "$TOCOPY" | wc -l) files from ${SLOW} -> ${CACHE}:"
 echo "${TOCOPY}"
 echo
-echo -n "Copying files to cache..."
-echo "${TOCOPY}" | rsync -uaxHAXES --partial --info=progress2 --files-from=- $SLOW $CACHE
-echo "done"
+echo "${TOCOPY}" | rsync -uaxHAXES --partial --info=progress2,name1 --files-from=- $SLOW $CACHE
+echo "[$(date '+%T')] Cache-fill copy done in $(($(date +%s)-start)) seconds"
 echo
 
 #print info
+echo "[$(date '+%T')] Summary:"
 echo $(find $CACHE -type f | wc -l ) "of" $(echo "${TOCOPY}" | wc -l) "files are now cached"
 echo $(find $CACHE -type f -printf "%s\n" | awk '{t+=$0} END{printf "%.0f",t}') "of" $(echo "${TOCOPYP}" | awk '{t+=$2} END{printf "%.0f",t}') "bytes cached"
 echo "limit was ${LIMIT}"
