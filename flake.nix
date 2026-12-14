@@ -2,7 +2,7 @@
   description = "Home server";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     snapraid-btrfs = {
       url = "github:D34DC3N73R/snapraid-btrfs";
       flake = false;
