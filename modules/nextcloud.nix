@@ -17,6 +17,9 @@
     https = false; # TLS is terminated by Cloudflare; see trusted_proxies below
     maxUploadSize = "16G";
 
+    # allow installing apps from the Nextcloud app store (writable apps dir under home)
+    appstoreEnable = true;
+
     database.createLocally = true;
     config = {
       dbtype = "pgsql";
@@ -43,6 +46,13 @@
 
   systemd.services.nextcloud-setup.unitConfig.RequiresMountsFor =
     [ "/mnt/storage/nextcloud/data" ];
+
+  # systemd-tmpfiles refuses to create store-apps here ("unsafe path transition":
+  # /mnt/cache/lib is owned by felix, the Nextcloud dir by nextcloud), so create
+  # the writable app-store directory as root before the setup job runs.
+  systemd.services.nextcloud-setup.serviceConfig.ExecStartPre = [
+    "+${pkgs.coreutils}/bin/install -d -o nextcloud -g nextcloud -m 0750 ${config.services.nextcloud.home}/store-apps"
+  ];
 
   # Keep the PostgreSQL data on the cache tier (/mnt/cache/lib) so it is
   # covered by the nightly cache -> pool backup and never evicted.
