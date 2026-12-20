@@ -29,6 +29,14 @@
         "create mask" = "0644";
         "directory mask" = "0755";
       };
+      media = {
+        path = "/mnt/storage/media/files";
+        browseable = "yes";
+        "read only" = "yes";
+        "valid users" = "felixmxr";
+        "force user" = "felix";
+        "force group" = "users";
+      };
     };
   };
 
