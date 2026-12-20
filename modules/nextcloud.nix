@@ -1,12 +1,12 @@
 { config, lib, pkgs, ... }:
 
 {
-  # Nextcloud 34 on top of the existing user files in /mnt/storage/nextcloud/data.
+  # Nextcloud 35 on top of the existing user files in /mnt/storage/nextcloud/data.
   # (Initial setup — chown of the old data, creating the "admin" user, moving the
   # database to the cache tier — was done once and is no longer needed here.)
   services.nextcloud = {
     enable = true;
-    package = pkgs.nextcloud34;
+    package = pkgs.nextcloud35;
     hostName = "nextcloud.ethren.eu";
 
     # state (config.php, apps) on the cache tier like the other services;
