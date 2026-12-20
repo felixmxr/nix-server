@@ -62,11 +62,12 @@
   systemd.services.nextcloud-setup.unitConfig.RequiresMountsFor =
     [ "/mnt/storage/nextcloud/data" ];
 
-  # The module no longer creates an admin user. Create "felixmxr" (matching the
-  # existing data/felixmxr directory) once, with the password from a root-only
-  # file kept out of the repo, and make it an admin. Idempotent.
-  systemd.services.nextcloud-create-admin = {
-    description = "Create the Nextcloud admin user felixmxr";
+  # The module no longer creates an admin user. Create "admin" (an administrator,
+  # matching the existing data/admin directory) once, with the password from a
+  # root-only file kept out of the repo. "felixmxr" is a normal, non-admin user.
+  # Idempotent: does nothing once "admin" exists.
+  systemd.services.nextcloud-create-users = {
+    description = "Create the Nextcloud admin user and demote felixmxr to a normal user";
     wantedBy = [ "multi-user.target" ];
     after = [ "nextcloud-setup.service" ];
     requires = [ "nextcloud-setup.service" ];
@@ -81,19 +82,20 @@
     };
     path = [ config.services.nextcloud.occ pkgs.coreutils ];
     script = ''
-      if ! nextcloud-occ user:info felixmxr >/dev/null 2>&1; then
+      if ! nextcloud-occ user:info admin >/dev/null 2>&1; then
         d=/mnt/storage/nextcloud/data
         # Nextcloud refuses to create a user whose data directory already
         # exists, so move the old files aside, create the user, then put
         # the old files back (the fresh skeleton is kept as .new-skeleton).
-        [ -e "$d/felixmxr" ] && mv "$d/felixmxr" "$d/felixmxr.pre-nc33"
+        [ -e "$d/admin" ] && mv "$d/admin" "$d/admin.pre-nc33"
         OC_PASS="$(cat "$CREDENTIALS_DIRECTORY/pass")" \
-          nextcloud-occ user:add --password-from-env --group admin --display-name felixmxr felixmxr
-        if [ -e "$d/felixmxr.pre-nc33" ]; then
-          mv "$d/felixmxr" "$d/felixmxr.new-skeleton"
-          mv "$d/felixmxr.pre-nc33" "$d/felixmxr"
-          nextcloud-occ files:scan felixmxr
+          nextcloud-occ user:add --password-from-env --group admin --display-name admin admin
+        if [ -e "$d/admin.pre-nc33" ]; then
+          mv "$d/admin" "$d/admin.new-skeleton"
+          mv "$d/admin.pre-nc33" "$d/admin"
+          nextcloud-occ files:scan admin
         fi
+        nextcloud-occ group:removeuser admin felixmxr || true
       fi
     '';
   };
