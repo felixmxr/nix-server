@@ -99,4 +99,31 @@
       fi
     '';
   };
+
+  # Keep the PostgreSQL data on the cache tier (/mnt/cache/lib) so it is
+  # covered by the nightly cache -> pool backup and never evicted.
+  services.postgresql.dataDir = "/mnt/cache/lib/postgresql/${config.services.postgresql.package.psqlSchema}";
+
+  systemd.tmpfiles.rules = [ "d /mnt/cache/lib/postgresql 0750 postgres postgres -" ];
+
+  # One-time move of the existing cluster from /var/lib/postgresql/17.
+  # Runs before PostgreSQL starts (so the database is not in use); the old
+  # copy is left in place for you to delete later.
+  systemd.services.postgresql-migrate-to-cache = {
+    description = "Copy the PostgreSQL cluster to the cache tier (once)";
+    wantedBy = [ "postgresql.service" ];
+    before = [ "postgresql.service" ];
+    unitConfig.RequiresMountsFor = [ "/mnt/cache/lib" ];
+    serviceConfig.Type = "oneshot";
+    path = [ pkgs.coreutils ];
+    script = ''
+      old=/var/lib/postgresql/${config.services.postgresql.package.psqlSchema}
+      new=${config.services.postgresql.dataDir}
+      if [ -e "$old/PG_VERSION" ] && [ ! -e "$new/PG_VERSION" ]; then
+        mkdir -p "$new"
+        cp -a "$old/." "$new/"
+        chown postgres:postgres "$(dirname "$new")" "$new"
+      fi
+    '';
+  };
 }
