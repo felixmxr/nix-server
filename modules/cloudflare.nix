@@ -29,6 +29,7 @@
         ingress = {
           "plex.ethren.eu" = "http://localhost:32400";
           "vaultwarden.ethren.eu" = "http://localhost:8285";
+          "nextcloud.ethren.eu" = "http://localhost:6398";
         };
       };
     };

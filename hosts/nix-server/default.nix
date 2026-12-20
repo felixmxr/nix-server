@@ -15,6 +15,7 @@
     ../../modules/cache-tier.nix
     ../../modules/claude-remote-control.nix
     ../../modules/samba.nix
+    ../../modules/nextcloud.nix
 
     #../../modules/services/immich.nix
     #../../modules/services/nextcloud.nix

@@ -1,0 +1,100 @@
+{ config, lib, pkgs, ... }:
+
+{
+  # Fresh Nextcloud 33 install on top of the existing user files in
+  # /mnt/storage/nextcloud/data (database is new; run `occ files:scan --all`
+  # once after the first start so the old files get indexed).
+  services.nextcloud = {
+    enable = true;
+    package = pkgs.nextcloud33;
+    hostName = "nextcloud.ethren.eu";
+
+    # state (config.php, apps) on the cache tier like the other services;
+    # user files stay in the existing data directory
+    home = "/mnt/cache/lib/nextcloud";
+    datadir = "/mnt/storage/nextcloud";
+
+    https = false; # TLS is terminated by Cloudflare; see trusted_proxies below
+    maxUploadSize = "16G";
+
+    database.createLocally = true;
+    config = {
+      dbtype = "pgsql";
+    };
+
+    configureRedis = true;
+    caching.apcu = true;
+
+    settings = {
+      trusted_domains = [ "192.168.1.3" "nix-server" ];
+      trusted_proxies = [ "127.0.0.1" "::1" ];
+      overwriteprotocol = "https";
+      "overwrite.cli.url" = "https://nextcloud.ethren.eu";
+      default_phone_region = "DE";
+      maintenance_window_start = 5;
+    };
+  };
+
+  # Serve Nextcloud on port 6398 instead of 80/443
+  services.nginx.virtualHosts."nextcloud.ethren.eu".listen = [
+    { addr = "0.0.0.0"; port = 6398; }
+  ];
+  networking.firewall.allowedTCPPorts = [ 6398 ];
+
+  # Existing data is owned by felix:1000 from the old container setup.
+  # Hand it to the nextcloud user once, before the setup/upgrade job runs.
+  systemd.services.nextcloud-data-chown = {
+    description = "Give Nextcloud ownership of the existing data directory";
+    wantedBy = [ "multi-user.target" ];
+    before = [ "nextcloud-setup.service" "phpfpm-nextcloud.service" ];
+    requiredBy = [ "nextcloud-setup.service" ];
+    after = [ "local-fs.target" "systemd-tmpfiles-setup.service" ];
+    unitConfig.RequiresMountsFor = [ "/mnt/storage/nextcloud/data" ];
+    serviceConfig.Type = "oneshot";
+    script = ''
+      d=/mnt/storage/nextcloud/data
+      if [ "$(stat -c %U "$d/felixmxr")" != "nextcloud" ]; then
+        chown -R nextcloud:nextcloud "$d"
+      fi
+    '';
+  };
+
+  systemd.services.nextcloud-setup.unitConfig.RequiresMountsFor =
+    [ "/mnt/storage/nextcloud/data" ];
+
+  # The module no longer creates an admin user. Create "felixmxr" (matching the
+  # existing data/felixmxr directory) once, with the password from a root-only
+  # file kept out of the repo, and make it an admin. Idempotent.
+  systemd.services.nextcloud-create-admin = {
+    description = "Create the Nextcloud admin user felixmxr";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "nextcloud-setup.service" ];
+    requires = [ "nextcloud-setup.service" ];
+    unitConfig.RequiresMountsFor = [ "/mnt/cache/lib/secrets" "/mnt/storage/nextcloud/data" ];
+    serviceConfig = {
+      Type = "oneshot";
+      # Run as the nextcloud user (occ then runs directly, so the password
+      # never passes through sudo and its logs). The root-only password file
+      # is handed over as a systemd credential.
+      User = "nextcloud";
+      LoadCredential = "pass:/mnt/cache/lib/secrets/nextcloud-admin.pass";
+    };
+    path = [ config.services.nextcloud.occ pkgs.coreutils ];
+    script = ''
+      if ! nextcloud-occ user:info felixmxr >/dev/null 2>&1; then
+        d=/mnt/storage/nextcloud/data
+        # Nextcloud refuses to create a user whose data directory already
+        # exists, so move the old files aside, create the user, then put
+        # the old files back (the fresh skeleton is kept as .new-skeleton).
+        [ -e "$d/felixmxr" ] && mv "$d/felixmxr" "$d/felixmxr.pre-nc33"
+        OC_PASS="$(cat "$CREDENTIALS_DIRECTORY/pass")" \
+          nextcloud-occ user:add --password-from-env --group admin --display-name felixmxr felixmxr
+        if [ -e "$d/felixmxr.pre-nc33" ]; then
+          mv "$d/felixmxr" "$d/felixmxr.new-skeleton"
+          mv "$d/felixmxr.pre-nc33" "$d/felixmxr"
+          nextcloud-occ files:scan felixmxr
+        fi
+      fi
+    '';
+  };
+}

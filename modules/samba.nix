@@ -23,9 +23,9 @@
         browseable = "yes";
         "read only" = "no";
         "valid users" = "felixmxr";
-        # files in the nextcloud data dir are owned by felix:1000
-        "force user" = "felix";
-        "force group" = "users";
+        # files in the nextcloud data dir are owned by the nextcloud user
+        "force user" = "nextcloud";
+        "force group" = "nextcloud";
         "create mask" = "0644";
         "directory mask" = "0755";
       };
