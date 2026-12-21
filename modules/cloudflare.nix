@@ -14,7 +14,7 @@
       root = "/var/www/html";
       locations."/" = { index = "index.html"; };
       listen = [
-        { addr = "0.0.0.0"; port = 80; extraParameters = [ "default_server" ]; }
+        { addr = "0.0.0.0"; port = 80; }
       ];
     };
   };
@@ -27,9 +27,9 @@
         credentialsFile = "/home/felix/.cloudflared/18fa7566-5e9a-41ca-9f6a-0f509c34c24d.json";
         default = "http_status:404"; # fallback for unmatched routes
         ingress = {
-          "plex.ethren.eu" = "http://localhost:80";
-          "vaultwarden.ethren.eu" = "http://localhost:80";
-          "nextcloud.ethren.eu" = "http://localhost:80";
+          "plex.ethren.eu" = "http://localhost:32400";
+          "vaultwarden.ethren.eu" = "http://localhost:8285";
+          "nextcloud.ethren.eu" = "http://localhost:6398";
         };
       };
     };

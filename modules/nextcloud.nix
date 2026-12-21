@@ -40,7 +40,6 @@
 
   # Serve Nextcloud on port 6398 instead of 80/443
   services.nginx.virtualHosts."nextcloud.ethren.eu".listen = [
-    { addr = "0.0.0.0"; port = 80; }
     { addr = "0.0.0.0"; port = 6398; }
   ];
   networking.firewall.allowedTCPPorts = [ 6398 ];
