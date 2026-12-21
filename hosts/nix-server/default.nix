@@ -18,6 +18,7 @@
     ../../modules/nextcloud.nix
     ../../modules/tailscale.nix
     ../../modules/proxy.nix
+    ../../modules/dns.nix
 
     #../../modules/services/immich.nix
     #../../modules/services/nextcloud.nix
