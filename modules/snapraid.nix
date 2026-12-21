@@ -63,7 +63,8 @@ in
 
       TIMELINE_CREATE = false;
       TIMELINE_CLEANUP = false;
-      NUMBER_LIMIT = 7;
+      NUMBER_CLEANUP = true;
+      NUMBER_LIMIT = 14;
     };
 
     data2 = {
@@ -75,7 +76,8 @@ in
 
       TIMELINE_CREATE = false;
       TIMELINE_CLEANUP = false;
-      NUMBER_LIMIT = 7;
+      NUMBER_CLEANUP = true;
+      NUMBER_LIMIT = 14;
     };
   };
 
