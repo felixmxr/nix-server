@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, lib, ... }:
 
 {
   nix.settings.experimental-features = [
@@ -42,6 +42,12 @@
         KbdInteractiveAuthentication yes
     '';
   };
+
+  # With both password methods disabled globally, the openssh module also
+  # drops pam_unix from sshd's PAM stack, so the Match block above could
+  # never authenticate. Keep the Unix password check in PAM; sshd itself
+  # still only offers passwords to the LAN.
+  security.pam.services.sshd.unixAuth = lib.mkForce true;
 
   nixpkgs.config.allowUnfree = true; 
 
