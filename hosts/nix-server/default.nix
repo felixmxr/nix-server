@@ -17,6 +17,7 @@
     ../../modules/samba.nix
     ../../modules/nextcloud.nix
     ../../modules/tailscale.nix
+    ../../modules/proxy.nix
 
     #../../modules/services/immich.nix
     #../../modules/services/nextcloud.nix
