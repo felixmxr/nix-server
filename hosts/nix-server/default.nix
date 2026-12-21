@@ -16,6 +16,7 @@
     ../../modules/claude-remote-control.nix
     ../../modules/samba.nix
     ../../modules/nextcloud.nix
+    ../../modules/tailscale.nix
 
     #../../modules/services/immich.nix
     #../../modules/services/nextcloud.nix
