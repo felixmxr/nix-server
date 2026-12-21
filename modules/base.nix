@@ -30,8 +30,17 @@
 
     settings = {
       PasswordAuthentication = false;
+      KbdInteractiveAuthentication = false; # also closes the PAM password route
       PermitRootLogin = "no";
     };
+
+    # Passwords are only accepted from the local network; everywhere else
+    # needs an SSH key (or Tailscale SSH).
+    extraConfig = ''
+      Match Address 192.168.1.0/24
+        PasswordAuthentication yes
+        KbdInteractiveAuthentication yes
+    '';
   };
 
   nixpkgs.config.allowUnfree = true; 
