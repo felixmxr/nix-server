@@ -100,9 +100,9 @@
     enable = true;
     autodetect = false;
     devices = [
-      { device = "/dev/sdb"; options = "-a -o on -S on -n standby,q -s (S/../.././03|L/../01/./03)"; }
-      { device = "/dev/sdc"; options = "-a -o on -S on -n standby,q -s (S/../.././03|L/../01/./03)"; }
-      { device = "/dev/sdd"; options = "-a -o on -S on -n standby,q -s (S/../.././03|L/../01/./03)"; }
+      { device = "/dev/sdb"; options = "-a -o on -S on -n standby,q"; }
+      { device = "/dev/sdc"; options = "-a -o on -S on -n standby,q"; }
+      { device = "/dev/sdd"; options = "-a -o on -S on -n standby,q"; }
     ];
     notifications = {
       mail = {
@@ -112,6 +112,46 @@
         recipient = "felix@ethren.eu";  # doesn't need to be real — smtp_to_telegram just forwards whatever hits :25
       };
       #test = true;  # sends one test notification at smartd startup — remove once confirmed working
+    };
+  };
+
+  # Self-tests are started by these timers instead of smartd's own -s
+  # schedule. smartd skips checks (and with them the scheduled test) while a
+  # drive is in standby (-n standby); issuing the test from a service wakes
+  # the drive, so the tests always run. A test that is already running is
+  # left alone, because starting a new one would abort it.
+  systemd.services."smart-selftest@" = {
+    description = "Start a SMART %i self-test on the data HDDs";
+    serviceConfig.Type = "oneshot";
+    script = ''
+      for d in sdb sdc sdd; do
+        if ${pkgs.smartmontools}/bin/smartctl -c /dev/$d | ${pkgs.gnugrep}/bin/grep -qi "in progress"; then
+          echo "$d: a self-test is already running, skipping"
+          continue
+        fi
+        ${pkgs.smartmontools}/bin/smartctl -t "$1" /dev/$d || true
+      done
+    '';
+    scriptArgs = "%i";
+  };
+
+  # short test every night after the nightly-cache job (03:00)
+  systemd.timers.smart-selftest-short = {
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnCalendar = "*-*-* 03:30:00";
+      Persistent = true;
+      Unit = "smart-selftest@short.service";
+    };
+  };
+
+  # long (full surface) test on the 1st of every month
+  systemd.timers.smart-selftest-long = {
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnCalendar = "*-*-01 04:00:00";
+      Persistent = true;
+      Unit = "smart-selftest@long.service";
     };
   };
 
