@@ -100,9 +100,9 @@
     enable = true;
     autodetect = false;
     devices = [
-      { device = "/dev/sdb"; options = "-a -o on -S on -n standby,q -s (S/../.././02|L/../../6/03)"; }
-      { device = "/dev/sdc"; options = "-a -o on -S on -n standby,q -s (S/../.././02|L/../../6/03)"; }
-      { device = "/dev/sdd"; options = "-a -o on -S on -n standby,q -s (S/../.././02|L/../../6/03)"; }
+      { device = "/dev/sdb"; options = "-a -o on -S on -n standby,q -s (S/../.././03|L/../01/./03)"; }
+      { device = "/dev/sdc"; options = "-a -o on -S on -n standby,q -s (S/../.././03|L/../01/./03)"; }
+      { device = "/dev/sdd"; options = "-a -o on -S on -n standby,q -s (S/../.././03|L/../01/./03)"; }
     ];
     notifications = {
       mail = {
