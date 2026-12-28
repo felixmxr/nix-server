@@ -30,6 +30,5 @@
   systemd.services.podman-yubal = {
     # never start while /mnt/storage is not mounted (it would write into an empty folder)
     unitConfig.RequiresMountsFor = [ "/mnt/cache/lib" "/mnt/storage/media/files/music" ];
-    serviceConfig.ExecStartPre = [ "+${pkgs.coreutils}/bin/install -d -o lidarr -g media -m 0750 /mnt/cache/lib/yubal" ];
   };
 }

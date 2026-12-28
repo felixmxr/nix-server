@@ -71,10 +71,7 @@
     group = "media";
     dataDir = "/mnt/cache/lib/lidarr";
   };
-  # state dir on the cache tier, created as root (systemd-tmpfiles refuses
-  # to create it below /mnt/cache/lib, which belongs to felix)
   systemd.services.lidarr = {
-    serviceConfig.ExecStartPre = [ "+${pkgs.coreutils}/bin/install -d -o lidarr -g media -m 0750 /mnt/cache/lib/lidarr" ];
     unitConfig.RequiresMountsFor = [ "/mnt/cache/lib" "/mnt/storage/media/files/music" ];
   };
 }
