@@ -112,10 +112,12 @@
       commands = [
         { command = "/run/current-system/sw/bin/nixos-rebuild"; options = [ "NOPASSWD" ]; }
         { command = "/run/current-system/sw/bin/systemctl"; options = [ "NOPASSWD" ]; }
-        # Query power state / force standby of the data HDDs only
-        { command = "/run/current-system/sw/bin/hdparm -C /dev/sd[b-d]"; options = [ "NOPASSWD" ]; }
-        { command = "/run/current-system/sw/bin/hdparm -C /dev/sdb /dev/sdc /dev/sdd"; options = [ "NOPASSWD" ]; }
-        { command = "/run/current-system/sw/bin/hdparm -y /dev/sdb /dev/sdc /dev/sdd"; options = [ "NOPASSWD" ]; }
+        # hdparm without a password: power state, standby/sleep, idle timer, drive info
+        { command = "/run/current-system/sw/bin/hdparm -C *"; options = [ "NOPASSWD" ]; }
+        { command = "/run/current-system/sw/bin/hdparm -y *"; options = [ "NOPASSWD" ]; }
+        { command = "/run/current-system/sw/bin/hdparm -Y *"; options = [ "NOPASSWD" ]; }
+        { command = "/run/current-system/sw/bin/hdparm -S * *"; options = [ "NOPASSWD" ]; }
+        { command = "/run/current-system/sw/bin/hdparm -I *"; options = [ "NOPASSWD" ]; }
       ];
     }
   ];
