@@ -20,6 +20,7 @@
     ../../modules/openspeedtest.nix
     ../../modules/searxng.nix
     ../../modules/yubal.nix
+    ../../modules/immich.nix
 
     #../../modules/services/immich.nix
     #../../modules/services/nextcloud.nix
