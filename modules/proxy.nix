@@ -1,22 +1,29 @@
 { ... }:
 
 let
-  domain = "server.ethren.eu";
+  domain = "ethren.top";
 
-  # Only the home LAN and the tailnet may open these hosts. Anything coming
-  # through the Cloudflare tunnel arrives from 127.0.0.1 and is refused.
-  lanOnly = ''
-    allow 192.168.1.0/24;
-    allow 100.64.0.0/10;
-    allow fd7a:115c:a1e0::/48;
-    deny all;
+  # These hosts are reachable from the LAN, from Tailscale and through the
+  # Cloudflare tunnel (*.ethren.top). On the internet side they are
+  # protected by Cloudflare Access; the apps themselves do NOT ask for a
+  # login for connections from localhost (which is how tunnel traffic
+  # arrives), so keep that Access policy in place.
+  #
+  # Plain-HTTP requests are redirected to HTTPS, except those that already
+  # came in over HTTPS at Cloudflare (the tunnel delivers them as HTTP with
+  # X-Forwarded-Proto: https; redirecting those would loop forever).
+  httpsOnly = ''
+    set $redirect_to_https "$scheme$http_x_forwarded_proto";
+    if ($redirect_to_https = "http") {
+      return 301 https://$host$request_uri;
+    }
   '';
 
-  # one host: https://<name>.server.ethren.eu -> local port
+  # one host: https://<name>.ethren.top -> local port
   arrHost = port: {
-    forceSSL = true;                 # port 80 redirects to https
+    addSSL = true;                   # serve both :80 and :443; redirect handled in httpsOnly
     useACMEHost = domain;            # the wildcard certificate below
-    extraConfig = lanOnly;
+    extraConfig = httpsOnly;
     locations."/" = {
       proxyPass = "http://127.0.0.1:${toString port}";
       proxyWebsockets = true;
@@ -24,7 +31,7 @@ let
   };
 in
 {
-  # Wildcard certificate for *.server.ethren.eu via the Cloudflare DNS challenge
+  # Wildcard certificate for *.ethren.top via the Cloudflare DNS challenge
   security.acme = {
     acceptTerms = true;
     defaults.email = "felix@ethren.eu";   # expiry notices
