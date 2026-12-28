@@ -165,10 +165,10 @@ in
         }) [
           # kernel device names can change between boots, so no roles in the labels
           # (find them with: findmnt -no SOURCE,TARGET /mnt/data/data1 /mnt/data/data2 /mnt/parity/parity1)
-          { dev = "sdb";       title = "sdb";  desc = "HDD"; }
-          { dev = "sdd";       title = "sdd";  desc = "HDD"; }
           { dev = "nvme0n1";   title = "nvme"; desc = "NVMe (system + cache)"; }
+          { dev = "sdb";       title = "sdb";  desc = "HDD"; }
           { dev = "sdc";       title = "sdc";  desc = "HDD"; }
+          { dev = "sdd";       title = "sdd";  desc = "HDD"; }
         ];
       }];
   };
