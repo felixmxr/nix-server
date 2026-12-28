@@ -37,6 +37,24 @@
         "force user" = "felix";
         "force group" = "users";
       };
+      # Time Machine backups for the Macs (shared 200 GB limit for all of them)
+      timemachine = {
+        path = "/mnt/storage/timemachine";
+        browseable = "yes";
+        "read only" = "no";
+        "valid users" = "felixmxr";
+        "force user" = "felix";           # the existing backups are owned by felix
+        "force group" = "users";
+        # Apple extensions, only for this share
+        "vfs objects" = "catia fruit streams_xattr";
+        "fruit:time machine" = "yes";
+        "fruit:time machine max size" = "200G";
+        "fruit:metadata" = "stream";
+        "durable handles" = "yes";
+        "kernel oplocks" = "no";
+        "kernel share modes" = "no";
+        "posix locking" = "no";
+      };
     };
   };
 
@@ -55,6 +73,33 @@
     script = ''
       pw=$(cat /mnt/cache/lib/secrets/samba-felixmxr.pass)
       printf '%s\n%s\n' "$pw" "$pw" | ${config.services.samba.package}/bin/smbpasswd -a -s felixmxr
+    '';
+  };
+
+  # Announce the Samba server and the Time Machine share over mDNS so the
+  # Macs find it (System Settings -> Time Machine -> Add Backup Disk).
+  services.avahi = {
+    enable = true;
+    openFirewall = true;                  # UDP 5353 for mDNS
+    publish = {
+      enable = true;
+      userServices = true;
+    };
+    extraServiceFiles.timemachine = ''
+      <?xml version="1.0" standalone='no'?>
+      <!DOCTYPE service-group SYSTEM "avahi-service.dtd">
+      <service-group>
+        <name replace-wildcards="yes">%h</name>
+        <service>
+          <type>_smb._tcp</type>
+          <port>445</port>
+        </service>
+        <service>
+          <type>_adisk._tcp</type>
+          <txt-record>sys=waMa=0,adVF=0x100</txt-record>
+          <txt-record>dk0=adVN=timemachine,adVF=0x82</txt-record>
+        </service>
+      </service-group>
     '';
   };
 }

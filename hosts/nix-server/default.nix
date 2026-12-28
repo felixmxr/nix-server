@@ -14,7 +14,7 @@
     ../../modules/arr.nix
     ../../modules/cache-tier.nix
     ../../modules/claude-remote-control.nix
-    ../../modules/samba.nix
+    ../../modules/fileshares.nix
     ../../modules/nextcloud.nix
     ../../modules/tailscale.nix
     ../../modules/proxy.nix
