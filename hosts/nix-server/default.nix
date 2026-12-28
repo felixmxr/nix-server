@@ -8,7 +8,6 @@
     ../../modules/storage.nix
     ../../modules/snapraid.nix
     ../../modules/plex.nix
-    ../../modules/cloudflare.nix
     ../../modules/vaultwarden.nix
     ../../modules/smtptotelegram.nix
     ../../modules/arr.nix
@@ -17,7 +16,7 @@
     ../../modules/fileshares.nix
     ../../modules/nextcloud.nix
     ../../modules/tailscale.nix
-    ../../modules/proxy.nix
+    ../../modules/ingress.nix
 
     #../../modules/services/immich.nix
     #../../modules/services/nextcloud.nix
