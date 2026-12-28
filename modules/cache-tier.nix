@@ -1,7 +1,7 @@
 { pkgs, lib, inputs, ... }:
 
 let
-  stoppedServices = [ "radarr.service" "sonarr.service" "qbittorrent.service" "prowlarr.service" "vaultwarden.service" "plex.service" "phpfpm-nextcloud.service" "postgresql.service" "immich-server.service" ];
+  stoppedServices = [ "radarr.service" "sonarr.service" "qbittorrent.service" "prowlarr.service" "vaultwarden.service" "plex.service" "phpfpm-nextcloud.service" "postgresql.service" "immich-server.service" "lidarr.service" "podman-yubal.service" ];
 
   snapraidBtrfs = pkgs.writeShellApplication {
     name = "snapraid-btrfs";
