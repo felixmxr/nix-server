@@ -1,5 +1,15 @@
-{ config, pkgs, ... }:
+{ config, lib, pkgs, ... }:
 
+let
+  # The three data HDDs by model + serial, which never change. The kernel's
+  # /dev/sdX letters do change between boots (sdc and sdd swapped once), so
+  # nothing below may refer to them. (Filesystems are mounted by label.)
+  drives = {
+    data1  = "/dev/disk/by-id/ata-ST8000NE001-2M7101_WSD9M08X";
+    data2  = "/dev/disk/by-id/ata-WDC_WD80EDBZ-11B0ZA0_VYHLN22R";
+    parity = "/dev/disk/by-id/ata-WDC_WD80EDAZ-11TA3A0_VGJ4TUDG";
+  };
+in
 {
   environment.systemPackages = with pkgs; [
     mergerfs
@@ -91,9 +101,7 @@
     };
 
     script = ''
-      ${pkgs.hdparm}/bin/hdparm -S 60 /dev/sdb
-      ${pkgs.hdparm}/bin/hdparm -S 60 /dev/sdc
-      ${pkgs.hdparm}/bin/hdparm -S 60 /dev/sdd
+      ${lib.concatMapStringsSep "\n" (d: "${pkgs.hdparm}/bin/hdparm -S 60 ${d}") (lib.attrValues drives)}
     '';
   };
 
@@ -101,9 +109,9 @@
     enable = true;
     autodetect = false;
     devices = [
-      { device = "/dev/sdb"; options = "-a -o on -S on -n standby,q"; }
-      { device = "/dev/sdc"; options = "-a -o on -S on -n standby,q"; }
-      { device = "/dev/sdd"; options = "-a -o on -S on -n standby,q"; }
+      { device = drives.data1;  options = "-a -o on -S on -n standby,q"; }
+      { device = drives.data2;  options = "-a -o on -S on -n standby,q"; }
+      { device = drives.parity; options = "-a -o on -S on -n standby,q"; }
     ];
     notifications = {
       mail = {
@@ -125,12 +133,12 @@
     description = "Start a SMART %i self-test on the data HDDs";
     serviceConfig.Type = "oneshot";
     script = ''
-      for d in sdb sdc sdd; do
-        if ${pkgs.smartmontools}/bin/smartctl -c /dev/$d | ${pkgs.gnugrep}/bin/grep -qi "in progress"; then
+      for d in ${lib.concatStringsSep " " (lib.attrValues drives)}; do
+        if ${pkgs.smartmontools}/bin/smartctl -c $d | ${pkgs.gnugrep}/bin/grep -qi "in progress"; then
           echo "$d: a self-test is already running, skipping"
           continue
         fi
-        ${pkgs.smartmontools}/bin/smartctl -t "$1" /dev/$d || true
+        ${pkgs.smartmontools}/bin/smartctl -t "$1" $d || true
       done
     '';
     scriptArgs = "%i";

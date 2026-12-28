@@ -117,6 +117,15 @@ in
   };
   networking.firewall.allowedTCPPorts = [ 80 443 ];
 
+  # ---- Glances: system stats API for the dashboard's disk I/O widgets -------
+  # (localhost only: it exposes system information without a login)
+  services.glances = {
+    enable = true;
+    port = 61208;
+    # --time 10: rates are averaged over 10 s windows instead of the default 2 s
+    extraArgs = [ "--webserver" "--bind" "127.0.0.1" "--time" "10" ];
+  };
+
   # ---- dashboard (https://gethomepage.dev) -------------------------------
   # Tiles are generated from the catalog above. No API keys: tiles show an
   # up/down dot (siteMonitor), and the qBittorrent widget needs no
@@ -139,12 +148,29 @@ in
       { resources = { cpu = true; memory = true; uptime = true; }; }
       { resources = { label = "Cache"; disk = "/mnt/cache"; }; }
       { resources = { label = "Storage"; disk = "/mnt/storage"; }; }
+      { resources = { label = "Network"; network = true; }; }
       { datetime = { text_size = "xl"; format = { timeStyle = "short"; dateStyle = "medium"; hourCycle = "h23"; }; }; }
     ];
 
     services =
-      lib.mapAttrsToList (g: es: { ${g} = map (e: tile e.name e.value) es; })
-        (lib.groupBy (e: e.value.group) (lib.attrsToList catalog));
+      (lib.mapAttrsToList (g: es: { ${g} = map (e: tile e.name e.value) es; })
+        (lib.groupBy (e: e.value.group) (lib.attrsToList catalog)))
+      # live read/write per drive, from Glances
+      ++ [{
+        "Disk I/O" = map (d: {
+          ${d.title} = {
+            description = d.desc;
+            widget = { type = "glances"; url = "http://127.0.0.1:61208"; version = 4; metric = "disk:${d.dev}"; chart = false; refreshInterval = 10000; };
+          };
+        }) [
+          # kernel device names can change between boots, so no roles in the labels
+          # (find them with: findmnt -no SOURCE,TARGET /mnt/data/data1 /mnt/data/data2 /mnt/parity/parity1)
+          { dev = "sdb";       title = "sdb";  desc = "HDD"; }
+          { dev = "sdd";       title = "sdd";  desc = "HDD"; }
+          { dev = "nvme0n1";   title = "nvme"; desc = "NVMe (system + cache)"; }
+          { dev = "sdc";       title = "sdc";  desc = "HDD"; }
+        ];
+      }];
   };
 
   # ---- wildcard certificate for *.ethren.top (Cloudflare DNS challenge) ---
