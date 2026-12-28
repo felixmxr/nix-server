@@ -53,6 +53,7 @@
     fsType = "fuse.mergerfs";
 
     options = [
+      "category.create=epff"   # new files go where the parent folder already exists (branch order breaks ties)
       "cache.files=off"
       "dropcacheonclose=true"
       "defaults"
