@@ -15,6 +15,10 @@ let
                     widget = { type = "qbittorrent"; url = "http://127.0.0.1:8080"; }; };
     vaultwarden = { group = "Apps";      title = "Vaultwarden"; desc = "Passwords";    icon = "vaultwarden"; url = "https://vaultwarden.ethren.eu"; health = "http://127.0.0.1:8285/alive"; };
     nextcloud   = { group = "Apps";      title = "Nextcloud";   desc = "Files";        icon = "nextcloud";   url = "https://nextcloud.ethren.eu";   health = "http://127.0.0.1:6398/status.php"; };
+    # speed test: use it on the LAN (through Cloudflare it only measures the tunnel path)
+    speedtest   = { group = "Tools";     title = "Speed Test";  desc = "LAN speed";     icon = "openspeedtest"; port = 3000; health = "http://127.0.0.1:3000/";
+                    # accurate measurements: no buffering, large upload bodies
+                    nginx = "proxy_buffering off; proxy_request_buffering off; client_max_body_size 0;"; };
   };
 
   # services nginx proxies under <name>.ethren.top
@@ -46,8 +50,9 @@ let
     }
   '';
 
-  # one host: https://<name>.ethren.top -> local port
-  arrHost = port: {
+  # one host: https://<name>.ethren.top -> local port; `extra` is added to the
+  # proxied location (per-service nginx tuning, e.g. buffering)
+  arrHost = port: extra: {
     addSSL = true;                   # serve both :80 and :443; redirect handled in httpsOnly
     useACMEHost = domain;            # the wildcard certificate below
     extraConfig = httpsOnly;
@@ -64,6 +69,7 @@ let
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $forwarded_proto;
         proxy_set_header X-Forwarded-Host $host;
+        ${extra}
       '';
     };
   };
@@ -92,10 +98,10 @@ in
     '';
 
     virtualHosts =
-      (lib.mapAttrs' (n: a: lib.nameValuePair "${n}.${domain}" (arrHost a.port)) apps)
+      (lib.mapAttrs' (n: a: lib.nameValuePair "${n}.${domain}" (arrHost a.port (a.nginx or ""))) apps)
       // {
         # the dashboard itself
-        "home.${domain}" = arrHost 8082;
+        "home.${domain}" = arrHost 8082 "";
 
         # Catch-all: any host name without its own vhost goes to the dashboard.
         "_" = {
