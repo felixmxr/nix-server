@@ -18,6 +18,7 @@
     ../../modules/tailscale.nix
     ../../modules/ingress.nix
     ../../modules/openspeedtest.nix
+    ../../modules/searxng.nix
 
     #../../modules/services/immich.nix
     #../../modules/services/nextcloud.nix
