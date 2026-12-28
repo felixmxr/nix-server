@@ -1,7 +1,7 @@
 { ... }:
 
 let
-  domain = "local.ethren.eu";
+  domain = "server.ethren.eu";
 
   # Only the home LAN and the tailnet may open these hosts. Anything coming
   # through the Cloudflare tunnel arrives from 127.0.0.1 and is refused.
@@ -12,7 +12,7 @@ let
     deny all;
   '';
 
-  # one host: https://<name>.local.ethren.eu -> local port
+  # one host: https://<name>.server.ethren.eu -> local port
   arrHost = port: {
     forceSSL = true;                 # port 80 redirects to https
     useACMEHost = domain;            # the wildcard certificate below
@@ -24,7 +24,7 @@ let
   };
 in
 {
-  # Wildcard certificate for *.local.ethren.eu via the Cloudflare DNS challenge
+  # Wildcard certificate for *.server.ethren.eu via the Cloudflare DNS challenge
   security.acme = {
     acceptTerms = true;
     defaults.email = "felix@ethren.eu";   # expiry notices
