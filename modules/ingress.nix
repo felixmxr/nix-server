@@ -11,8 +11,10 @@ let
     radarr      = { group = "Media";     title = "Radarr";      desc = "Movies";       icon = "radarr";      port = 7878; health = "http://127.0.0.1:7878/radarr/ping"; };
     sonarr      = { group = "Media";     title = "Sonarr";      desc = "TV shows";     icon = "sonarr";      port = 8989; health = "http://127.0.0.1:8989/sonarr/ping"; };
     prowlarr    = { group = "Media";     title = "Prowlarr";    desc = "Indexers";     icon = "prowlarr";    port = 9696; health = "http://127.0.0.1:9696/prowlarr/ping"; };
+    lidarr      = { group = "Media";     title = "Lidarr";      desc = "Music";        icon = "lidarr";      port = 8686; health = "http://127.0.0.1:8686/ping"; };
     qbittorrent = { group = "Downloads"; title = "qBittorrent"; desc = "Downloads";    icon = "qbittorrent"; port = 8080; health = "http://127.0.0.1:8080/";
                     widget = { type = "qbittorrent"; url = "http://127.0.0.1:8080"; }; };
+    yubal       = { group = "Downloads"; title = "Yubal";       desc = "YouTube Music"; icon = "mdi-youtube";  port = 8000; health = "http://127.0.0.1:8000/"; };
     vaultwarden = { group = "Apps";      title = "Vaultwarden"; desc = "Passwords";    icon = "vaultwarden"; url = "https://vaultwarden.ethren.eu"; health = "http://127.0.0.1:8285/alive"; };
     nextcloud   = { group = "Apps";      title = "Nextcloud";   desc = "Files";        icon = "nextcloud";   url = "https://nextcloud.ethren.eu";   health = "http://127.0.0.1:6398/status.php"; };
     searxng     = { group = "Tools";     title = "SearXNG";     desc = "Private search"; icon = "searxng";       port = 8888; health = "http://127.0.0.1:8888/healthz"; };
