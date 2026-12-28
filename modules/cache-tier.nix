@@ -34,7 +34,7 @@ let
     trap '${pkgs.systemd}/bin/systemctl start ${lib.concatStringsSep " " stoppedServices}' EXIT
     echo "[$(date '+%T')] Stopping services: ${lib.concatStringsSep " " stoppedServices}"
     ${pkgs.systemd}/bin/systemctl stop ${lib.concatStringsSep " " stoppedServices}
-    ${cacherScript}/bin/cacher /mnt/storage /mnt/cache /mnt/pool 7 100M "(lib|timemachine|container|\.snapshots)"
+    ${cacherScript}/bin/cacher /mnt/storage /mnt/cache /mnt/pool 7 100M "(lib|container|\.snapshots)"
     echo "[$(date '+%T')] Starting SnapRAID touch + sync"
     snapraid touch
     snapraid-btrfs -C number sync
