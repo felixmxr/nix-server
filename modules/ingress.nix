@@ -3,49 +3,32 @@
 let
   domain = "ethren.top";
 
-  # One entry per service. Add a line here and you get the nginx host
-  # <name>.ethren.top AND its link on the landing page.
-  apps = {
-    radarr      = { port = 7878; title = "Radarr";      desc = "Movies"; };
-    sonarr      = { port = 8989; title = "Sonarr";      desc = "TV shows"; };
-    prowlarr    = { port = 9696; title = "Prowlarr";    desc = "Indexers"; };
-    qbittorrent = { port = 8080; title = "qBittorrent"; desc = "Downloads"; };
+  # One entry per service. `port` = proxied by nginx as <name>.ethren.top
+  # (LAN/tunnel); entries without a port live on another host name.
+  # `health` is a keyless URL the dashboard pings to show the status dot.
+  catalog = {
+    plex        = { group = "Media";     title = "Plex";        desc = "Media server"; icon = "plex";        url = "https://plex.ethren.eu";        health = "http://127.0.0.1:32400/identity"; };
+    radarr      = { group = "Media";     title = "Radarr";      desc = "Movies";       icon = "radarr";      port = 7878; health = "http://127.0.0.1:7878/radarr/ping"; };
+    sonarr      = { group = "Media";     title = "Sonarr";      desc = "TV shows";     icon = "sonarr";      port = 8989; health = "http://127.0.0.1:8989/sonarr/ping"; };
+    prowlarr    = { group = "Media";     title = "Prowlarr";    desc = "Indexers";     icon = "prowlarr";    port = 9696; health = "http://127.0.0.1:9696/prowlarr/ping"; };
+    qbittorrent = { group = "Downloads"; title = "qBittorrent"; desc = "Downloads";    icon = "qbittorrent"; port = 8080; health = "http://127.0.0.1:8080/";
+                    widget = { type = "qbittorrent"; url = "http://127.0.0.1:8080"; }; };
+    vaultwarden = { group = "Apps";      title = "Vaultwarden"; desc = "Passwords";    icon = "vaultwarden"; url = "https://vaultwarden.ethren.eu"; health = "http://127.0.0.1:8285/alive"; };
+    nextcloud   = { group = "Apps";      title = "Nextcloud";   desc = "Files";        icon = "nextcloud";   url = "https://nextcloud.ethren.eu";   health = "http://127.0.0.1:6398/status.php"; };
   };
 
-  # services that live on other host names (not proxied by this file)
-  external = [
-    { title = "Plex";        url = "https://plex.ethren.eu";        desc = "Media server"; }
-    { title = "Vaultwarden"; url = "https://vaultwarden.ethren.eu"; desc = "Passwords"; }
-    { title = "Nextcloud";   url = "https://nextcloud.ethren.eu";   desc = "Files"; }
-  ];
+  # services nginx proxies under <name>.ethren.top
+  apps = lib.filterAttrs (_: a: a ? port) catalog;
 
-  card = { title, url, desc }:
-    ''<a class="card" href="${url}"><b>${title}</b><span>${desc}</span></a>'';
-
-  landing = pkgs.writeTextDir "index.html" ''
-    <!doctype html>
-    <html lang="en"><head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="color-scheme" content="light dark">
-    <title>nix-server</title>
-    <style>
-      body { font: 16px/1.4 system-ui, sans-serif; max-width: 52rem; margin: 3rem auto; padding: 0 1rem; }
-      h1 { font-weight: 600; }
-      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .75rem; }
-      .card { display: flex; flex-direction: column; gap: .2rem; padding: .9rem 1rem; border: 1px solid #8884;
-              border-radius: .6rem; text-decoration: none; color: inherit; }
-      .card:hover { border-color: #888; background: #8881; }
-      .card span { opacity: .65; font-size: .9rem; }
-    </style></head><body>
-    <h1>nix-server</h1>
-    <div class="grid">
-    ${lib.concatStrings (lib.mapAttrsToList
-        (n: a: card { inherit (a) title desc; url = "https://${n}.${domain}"; }) apps)}
-    ${lib.concatMapStrings card external}
-    </div>
-    </body></html>
-  '';
+  # dashboard tile for a catalog entry
+  tile = n: a: {
+    ${a.title} = {
+      href = a.url or "https://${n}.${domain}";
+      description = a.desc;
+      icon = a.icon;
+      siteMonitor = a.health;
+    } // lib.optionalAttrs (a ? widget) { inherit (a) widget; };
+  };
 
   # These hosts are reachable from the LAN, from Tailscale and through the
   # Cloudflare tunnel (*.ethren.top). On the internet side they are
@@ -111,22 +94,49 @@ in
     virtualHosts =
       (lib.mapAttrs' (n: a: lib.nameValuePair "${n}.${domain}" (arrHost a.port)) apps)
       // {
-        # Catch-all: any host name without its own vhost shows the link page;
-        # any other path on those names is a 404.
+        # the dashboard itself
+        "home.${domain}" = arrHost 8082;
+
+        # Catch-all: any host name without its own vhost goes to the dashboard.
         "_" = {
           default = true;
           addSSL = true;
           useACMEHost = domain;
-          root = landing;
-          # serve index.html for "/" only; every other path is a 404
-          locations."/" = {
-            index = "index.html";
-            tryFiles = "$uri $uri/ =404";
-          };
+          locations."/".return = "302 https://home.${domain}/";
         };
       };
   };
   networking.firewall.allowedTCPPorts = [ 80 443 ];
+
+  # ---- dashboard (https://gethomepage.dev) -------------------------------
+  # Tiles are generated from the catalog above. No API keys: tiles show an
+  # up/down dot (siteMonitor), and the qBittorrent widget needs no
+  # credentials because qBittorrent skips its login for localhost.
+  services.homepage-dashboard = {
+    enable = true;
+    listenPort = 8082;
+    # Homepage rejects requests whose Host header is not listed here
+    allowedHosts = "home.${domain},192.168.1.3:8082,localhost:8082,127.0.0.1:8082";
+
+    settings = {
+      title = "nix-server";
+      theme = "dark";
+      color = "slate";
+      statusStyle = "dot";
+      hideVersion = true;
+    };
+
+    widgets = [
+      { resources = { cpu = true; memory = true; uptime = true; }; }
+      { resources = { label = "Cache"; disk = "/mnt/cache"; }; }
+      { resources = { label = "Storage"; disk = "/mnt/storage"; }; }
+      { datetime = { text_size = "xl"; format = { timeStyle = "short"; dateStyle = "medium"; hourCycle = "h23"; }; }; }
+    ];
+
+    services =
+      lib.mapAttrsToList (g: es: { ${g} = map (e: tile e.name e.value) es; })
+        (lib.groupBy (e: e.value.group) (lib.attrsToList catalog));
+  };
 
   # ---- wildcard certificate for *.ethren.top (Cloudflare DNS challenge) ---
   security.acme = {
