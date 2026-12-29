@@ -37,7 +37,7 @@
         "force user" = "felix";
         "force group" = "users";
       };
-      # Time Machine backups for the Macs (shared 200 GB limit for all of them)
+      # Time Machine backups for the Macs (shared 500 GB limit for all of them)
       timemachine = {
         path = "/mnt/storage/timemachine";
         browseable = "yes";
@@ -48,7 +48,7 @@
         # Apple extensions, only for this share
         "vfs objects" = "catia fruit streams_xattr";
         "fruit:time machine" = "yes";
-        "fruit:time machine max size" = "200G";
+        "fruit:time machine max size" = "500G";
         "fruit:metadata" = "stream";
         "durable handles" = "yes";
         "kernel oplocks" = "no";
