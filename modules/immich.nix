@@ -25,7 +25,8 @@ in
   services.immich = {
     package = unstable.immich;
     enable = true;
-    host = "127.0.0.1";                   # nginx is the only way in
+    host = "0.0.0.0";                     # also reachable directly: http://192.168.1.3:2283 (LAN)
+    openFirewall = true;
     mediaLocation = "/mnt/storage/immich";
 
     # machine learning (smart search, faces, OCR): the stable nixpkgs cannot build its Python
