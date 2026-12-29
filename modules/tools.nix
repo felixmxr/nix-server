@@ -1,6 +1,6 @@
 { lib, ... }:
 
-# Small self-hosted tools: BentoPDF, Gatus (uptime monitor) and OpenSpeedTest.
+# Small self-hosted tools: BentoPDF, Gatus (uptime monitor), OpenSpeedTest and code-server.
 # Dashboard tiles and the uptime checks below come from the catalog in catalog.nix.
 let
   catalog = import ./catalog.nix;   # services to monitor
@@ -133,5 +133,24 @@ in
     image = "docker.io/openspeedtest/latest:latest";
     autoStart = true;
     ports = [ "127.0.0.1:3000:3000" ];
+  };
+
+  # openvscode-server: VS Code in the browser at code.<domain> (nginx host + tile from the catalog).
+  # (code-server is not in the binary cache and would be compiled here; this one is prebuilt.)
+  #
+  # SECURITY: it runs as felix with a full terminal, and felix has passwordless sudo for
+  # nixos-rebuild and systemctl, so access here is effectively root-level control of the
+  # server. It is protected by nginx basic auth plus Cloudflare Access from outside.
+  # The password hash is NOT in this repo: /mnt/cache/lib/secrets/code.htpasswd (root:nginx 640).
+  # The port is bound to 127.0.0.1, so nginx is the only way in and the token is turned off.
+  services.openvscode-server = {
+    enable = true;
+    user = "felix";
+    group = "users";
+    host = "127.0.0.1";                       # only nginx can reach it
+    port = 8100;
+    telemetryLevel = "off";
+    withoutConnectionToken = true;            # login is nginx basic auth (see the code entry in catalog.nix)
+    extraArguments = [ "--default-folder=/home/felix/nix-server" ];
   };
 }
