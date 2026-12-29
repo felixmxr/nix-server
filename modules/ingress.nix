@@ -21,6 +21,9 @@ let
                     # large photo/video uploads: no buffering, no body size limit
                     nginx = "proxy_buffering off; proxy_request_buffering off; client_max_body_size 0;"; };
     searxng     = { group = "Tools";     title = "SearXNG";     desc = "Private search"; icon = "searxng";       port = 8888; health = "http://127.0.0.1:8888/healthz"; };
+    files       = { group = "Apps";      title = "Files";       desc = "File browser";   icon = "filebrowser"; port = 8091; health = "http://127.0.0.1:8091/";
+                    # uploads (if ever enabled) and archive downloads: no body limit, no buffering
+                    nginx = "proxy_buffering off; proxy_request_buffering off; client_max_body_size 0;"; };
     cockpit     = { group = "Tools";     title = "Cockpit";     desc = "Server admin";   icon = "cockpit";     port = 9090; health = "http://127.0.0.1:9090/";
                     nginx = "proxy_buffering off;"; };
     # opens Cockpit on the nightly job: Start button + live log (asks for the felix password)
