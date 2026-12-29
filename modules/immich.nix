@@ -1,4 +1,9 @@
-{ ... }:
+{ inputs, pkgs, ... }:
+
+let
+  # nixpkgs-unstable is used only for Immich (module and package, which includes machine learning)
+  unstable = import inputs.nixpkgs-unstable { system = pkgs.stdenv.hostPlatform.system; config.allowUnfree = true; };
+in
 
 # Immich (https://immich.app): photo and video library.
 #
@@ -13,14 +18,19 @@
 # The folders must exist before these mounts can work; see the one-time
 # commands that go with this change.
 {
+  # take Immich (module AND package) from nixpkgs-unstable, which has 4.x (26.11 only has 3.4.x)
+  disabledModules = [ "services/web-apps/immich.nix" ];
+  imports = [ "${inputs.nixpkgs-unstable}/nixos/modules/services/web-apps/immich.nix" ];
+
   services.immich = {
+    package = unstable.immich;
     enable = true;
     host = "127.0.0.1";                   # nginx is the only way in
     mediaLocation = "/mnt/storage/immich";
 
-    # machine learning (smart search, faces) is off: its Python dependency "openexr" does not
-    # build in this nixpkgs (scikit-build-core too old). It also saves ~1-3 GB of RAM.
-    machine-learning.enable = false;
+    # machine learning (smart search, faces, OCR): the stable nixpkgs cannot build its Python
+    # dependency "openexr", but the unstable build works. Uses roughly 1-3 GB of RAM.
+    machine-learning.enable = true;
   };
 
   fileSystems."/mnt/storage/immich/thumbs" = {

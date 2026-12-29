@@ -21,6 +21,10 @@ let
                     # large photo/video uploads: no buffering, no body size limit
                     nginx = "proxy_buffering off; proxy_request_buffering off; client_max_body_size 0;"; };
     searxng     = { group = "Tools";     title = "SearXNG";     desc = "Private search"; icon = "searxng";       port = 8888; health = "http://127.0.0.1:8888/healthz"; };
+    cockpit     = { group = "Tools";     title = "Cockpit";     desc = "Server admin";   icon = "cockpit";     port = 9090; health = "http://127.0.0.1:9090/";
+                    nginx = "proxy_buffering off;"; };
+    # opens Cockpit on the nightly job: Start button + live log (asks for the felix password)
+    nightly     = { group = "Tools";     title = "Nightly job";  desc = "Run now + log";   icon = "mdi-backup-restore"; url = "https://cockpit.ethren.top/system/services#/nightly-cache.service"; health = "http://127.0.0.1:9090/"; };
     # speed test: use it on the LAN (through Cloudflare it only measures the tunnel path)
     speedtest   = { group = "Tools";     title = "Speed Test";  desc = "LAN speed";     icon = "openspeedtest"; port = 3000; health = "http://127.0.0.1:3000/";
                     # accurate measurements: no buffering, large upload bodies
