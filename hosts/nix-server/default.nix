@@ -23,6 +23,7 @@
     ../../modules/immich.nix
     ../../modules/cockpit.nix
     ../../modules/filebrowser.nix
+    ../../modules/changedetection.nix
 
     #../../modules/services/immich.nix
     #../../modules/services/nextcloud.nix
