@@ -3,38 +3,8 @@
 let
   domain = "ethren.top";
 
-  # One entry per service. `port` = proxied by nginx as <name>.ethren.top
-  # (LAN/tunnel); entries without a port live on another host name.
-  # `health` is a keyless URL the dashboard pings to show the status dot.
-  catalog = {
-    plex        = { group = "Media";     title = "Plex";        desc = "Media server"; icon = "plex";        url = "https://plex.ethren.eu";        health = "http://127.0.0.1:32400/identity"; };
-    radarr      = { group = "Media";     title = "Radarr";      desc = "Movies";       icon = "radarr";      port = 7878; health = "http://127.0.0.1:7878/radarr/ping"; };
-    sonarr      = { group = "Media";     title = "Sonarr";      desc = "TV shows";     icon = "sonarr";      port = 8989; health = "http://127.0.0.1:8989/sonarr/ping"; };
-    prowlarr    = { group = "Media";     title = "Prowlarr";    desc = "Indexers";     icon = "prowlarr";    port = 9696; health = "http://127.0.0.1:9696/prowlarr/ping"; };
-    lidarr      = { group = "Media";     title = "Lidarr";      desc = "Music";        icon = "lidarr";      port = 8686; health = "http://127.0.0.1:8686/ping"; };
-    qbittorrent = { group = "Downloads"; title = "qBittorrent"; desc = "Downloads";    icon = "qbittorrent"; port = 8080; health = "http://127.0.0.1:8080/";
-                    widget = { type = "qbittorrent"; url = "http://127.0.0.1:8080"; }; };
-    yubal       = { group = "Downloads"; title = "Yubal";       desc = "YouTube Music"; icon = "mdi-youtube";  port = 8000; health = "http://127.0.0.1:8000/"; };
-    vaultwarden = { group = "Apps";      title = "Vaultwarden"; desc = "Passwords";    icon = "vaultwarden"; url = "https://vaultwarden.ethren.eu"; health = "http://127.0.0.1:8285/alive"; };
-    nextcloud   = { group = "Apps";      title = "Nextcloud";   desc = "Files";        icon = "nextcloud";   url = "https://nextcloud.ethren.eu";   health = "http://127.0.0.1:6398/status.php"; };
-    immich      = { group = "Apps";      title = "Immich";      desc = "Photos";        icon = "immich";      port = 2283; health = "http://127.0.0.1:2283/api/server/ping";
-                    # large photo/video uploads: no buffering, no body size limit
-                    nginx = "proxy_buffering off; proxy_request_buffering off; client_max_body_size 0;"; };
-    searxng     = { group = "Tools";     title = "SearXNG";     desc = "Private search"; icon = "searxng";       port = 8888; health = "http://127.0.0.1:8888/healthz"; };
-    files       = { group = "Apps";      title = "Files";       desc = "File browser";   icon = "filebrowser"; port = 8091; health = "http://127.0.0.1:8091/";
-                    # uploads (if ever enabled) and archive downloads: no body limit, no buffering
-                    nginx = "proxy_buffering off; proxy_request_buffering off; client_max_body_size 0;"; };
-    changedetection = { group = "Tools"; title = "Change Detection"; desc = "Page watcher"; icon = "changedetection"; port = 5000; health = "http://127.0.0.1:5000/"; };
-    status      = { group = "Tools";     title = "Status";      desc = "Uptime + alerts"; icon = "gatus";       port = 8093; health = "http://127.0.0.1:8093/health"; };
-    cockpit     = { group = "Tools";     title = "Cockpit";     desc = "Server admin";   icon = "cockpit";     port = 9090; health = "http://127.0.0.1:9090/";
-                    nginx = "proxy_buffering off;"; };
-    # opens Cockpit on the nightly job: Start button + live log (asks for the felix password)
-    nightly     = { group = "Tools";     title = "Nightly job";  desc = "Run now + log";   icon = "mdi-backup-restore"; url = "https://cockpit.ethren.top/system/services#/nightly-cache.service"; health = "http://127.0.0.1:9090/"; };
-    # speed test: use it on the LAN (through Cloudflare it only measures the tunnel path)
-    speedtest   = { group = "Tools";     title = "Speed Test";  desc = "LAN speed";     icon = "openspeedtest"; port = 3000; health = "http://127.0.0.1:3000/";
-                    # accurate measurements: no buffering, large upload bodies
-                    nginx = "proxy_buffering off; proxy_request_buffering off; client_max_body_size 0;"; };
-  };
+  # the service catalog lives in catalog.nix (shared with tools.nix)
+  catalog = import ./catalog.nix;
 
   # services nginx proxies under <name>.ethren.top
   apps = lib.filterAttrs (_: a: a ? port) catalog;
@@ -184,100 +154,6 @@ in
         ];
       }];
   };
-
-  # ---- Gatus: uptime monitor with alerts (https://gatus.io) -------------------
-  # Checks every catalog service on its health URL, the public Cloudflare routes,
-  # the local DNS server, Samba and the wildcard certificate. Alerts go out as
-  # mail to the local SMTP bridge (127.0.0.1:25 -> Telegram), the same path smartd
-  # uses, so no extra secret is needed. History is kept in SQLite (/var/lib/gatus).
-  services.gatus =
-    let
-      alert = [{
-        type = "email";
-        failure-threshold = 3;       # 3 failed checks in a row ...
-        success-threshold = 2;       # ... and 2 good ones to call it resolved
-        send-on-resolved = true;
-        description = "health check failed";
-      }];
-
-      # one check per catalog service (the "nightly" tile only repeats the Cockpit link)
-      local = lib.mapAttrsToList
-        (n: a: {
-          name = a.title;
-          group = "Local services";
-          url = a.health;
-          interval = "60s";
-          conditions = [ "[STATUS] == 200" ];
-          alerts = alert;
-        })
-        (lib.filterAttrs (n: _: n != "nightly") catalog);
-
-      # the routes that go out through Cloudflare and back (catches a broken tunnel)
-      public = map
-        (e: {
-          name = "${e.name} (public)";
-          group = "Public routes";
-          url = e.url;
-          interval = "120s";
-          conditions = [ "[STATUS] < 500" "[CERTIFICATE_EXPIRATION] > 72h" ];
-          alerts = alert;
-        })
-        [
-          { name = "Plex"; url = "https://plex.ethren.eu/identity"; }
-          { name = "Vaultwarden"; url = "https://vaultwarden.ethren.eu/alive"; }
-          { name = "Nextcloud"; url = "https://nextcloud.ethren.eu/status.php"; }
-        ];
-
-      infra = [
-        {
-          name = "Local DNS (AdGuard)";
-          group = "Infrastructure";
-          url = "192.168.1.4";
-          dns = { query-name = "home.ethren.top"; query-type = "A"; };
-          interval = "60s";
-          conditions = [ "[DNS_RCODE] == NOERROR" "[BODY] == 192.168.1.3" ];
-          alerts = alert;
-        }
-        {
-          name = "Samba";
-          group = "Infrastructure";
-          url = "tcp://127.0.0.1:445";
-          interval = "60s";
-          conditions = [ "[CONNECTED] == true" ];
-          alerts = alert;
-        }
-        {
-          name = "Wildcard certificate (ethren.top)";
-          group = "Infrastructure";
-          url = "https://home.ethren.top/";
-          interval = "6h";
-          # renewal starts 30 days before expiry; less than 14 days left means it failed
-          conditions = [ "[CERTIFICATE_EXPIRATION] > 336h" ];
-          alerts = alert;
-        }
-      ];
-    in
-    {
-      enable = true;
-      settings = {
-        web = { address = "127.0.0.1"; port = 8093; };
-        storage = { type = "sqlite"; path = "/var/lib/gatus/data.db"; };
-        ui = {
-          title = "nix-server status";
-          header = "nix-server";
-          default-sort-by = "group";
-          buttons = [{ name = "Dashboard"; link = "https://home.ethren.top"; }];
-        };
-        alerting.email = {
-          from = "gatus@nix-server";
-          host = "127.0.0.1";
-          port = 25;
-          to = "felix@ethren.eu";
-          client.insecure = true;      # local plain SMTP bridge
-        };
-        endpoints = local ++ public ++ infra;
-      };
-    };
 
   # ---- wildcard certificate for *.ethren.top (Cloudflare DNS challenge) ---
   security.acme = {

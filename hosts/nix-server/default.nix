@@ -17,13 +17,13 @@
     ../../modules/nextcloud.nix
     ../../modules/tailscale.nix
     ../../modules/ingress.nix
-    ../../modules/openspeedtest.nix
     ../../modules/searxng.nix
     ../../modules/yubal.nix
     ../../modules/immich.nix
     ../../modules/cockpit.nix
     ../../modules/filebrowser.nix
     ../../modules/changedetection.nix
+    ../../modules/tools.nix
 
     #../../modules/services/immich.nix
     #../../modules/services/nextcloud.nix
