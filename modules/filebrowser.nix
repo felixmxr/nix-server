@@ -14,7 +14,7 @@
 # must be changed at the first login. Self-registration is off.
 let
   port = 8091;
-  stateDir = "/var/lib/filebrowser-quantum";
+  stateDir = "/mnt/cache/lib/filebrowser-quantum";   # on the cache tier like the other services
 
   config = (pkgs.formats.yaml { }).generate "filebrowser-quantum.yaml" {
     http = {
@@ -45,16 +45,18 @@ in
     extraGroups = [ "media" ];             # can read what the media apps wrote
   };
 
+  systemd.tmpfiles.rules = [ "d ${stateDir} 0750 filebrowser filebrowser -" ];
+
   systemd.services.filebrowser-quantum = {
     description = "File Browser Quantum";
     wantedBy = [ "multi-user.target" ];
     after = [ "network.target" ];
-    unitConfig.RequiresMountsFor = [ "/mnt/storage/media/files" ];
+    unitConfig.RequiresMountsFor = [ "/mnt/storage/media/files" stateDir ];
     serviceConfig = {
       ExecStart = "${pkgs.filebrowser-quantum}/bin/filebrowser-quantum -c ${config}";
       User = "filebrowser";
       Group = "filebrowser";
-      StateDirectory = "filebrowser-quantum";
+      ReadWritePaths = [ stateDir ];
       WorkingDirectory = stateDir;
       Restart = "on-failure";
 

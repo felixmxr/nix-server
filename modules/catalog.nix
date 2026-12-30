@@ -28,6 +28,8 @@
   bentopdf    = { group = "Tools";     title = "BentoPDF";    desc = "PDF tools";      icon = "mdi-file-pdf-box"; url = "https://pdf.ethren.top"; health = "https://pdf.ethren.top/"; };
   code        = { group = "Tools";     title = "VS Code";     desc = "Browser editor"; icon = "vscode";       port = 8100; health = "http://127.0.0.1:8100/version";
                   nginx = "proxy_buffering off; client_max_body_size 0; auth_basic \"VS Code\"; auth_basic_user_file /mnt/cache/lib/secrets/code.htpasswd;"; };
+  paperless   = { group = "Apps";      title = "Paperless";   desc = "Documents";      icon = "paperless-ngx"; port = 28981; health = "http://127.0.0.1:28981/accounts/login/";
+                  nginx = "client_max_body_size 0; proxy_read_timeout 300s;"; };
   cockpit     = { group = "Tools";     title = "Cockpit";     desc = "Server admin";   icon = "cockpit";     port = 9090; health = "http://127.0.0.1:9090/";
                   nginx = "proxy_buffering off;"; };
   # opens Cockpit on the nightly job: Start button + live log (asks for the felix password)

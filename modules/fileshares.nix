@@ -37,6 +37,17 @@
         "force user" = "felix";
         "force group" = "users";
       };
+      # scan drop folder for Paperless (it deletes files once imported)
+      paperless-consume = {
+        path = "/mnt/cache/lib/paperless/consume";
+        browseable = "yes";
+        "read only" = "no";
+        "valid users" = "felixmxr";
+        "force user" = "paperless";
+        "force group" = "paperless";
+        "create mask" = "0640";
+        "directory mask" = "0750";
+      };
       # Time Machine backups for the Macs (shared 500 GB limit for all of them)
       timemachine = {
         path = "/mnt/storage/timemachine";

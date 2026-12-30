@@ -16,5 +16,6 @@
     port = 5000;
     baseURL = "https://changedetection.ethren.top"; # used in notification links
     behindProxy = true;                             # trust X-Forwarded-* from nginx
+    datastorePath = "/mnt/cache/lib/changedetection-io";   # on the cache tier like the other services
   };
 }

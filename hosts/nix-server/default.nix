@@ -23,6 +23,7 @@
     ../../modules/cockpit.nix
     ../../modules/filebrowser.nix
     ../../modules/changedetection.nix
+    ../../modules/paperless.nix
     ../../modules/tools.nix
 
     #../../modules/services/immich.nix

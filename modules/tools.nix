@@ -107,7 +107,10 @@ in
       enable = true;
       settings = {
         web = { address = "127.0.0.1"; port = 8093; };
-        storage = { type = "sqlite"; path = "/var/lib/gatus/data.db"; };
+        storage = { type = "sqlite"; path = "/mnt/cache/lib/gatus/data.db"; };
+        # nightly-cache stops most services from 03:00; Gatus pauses ALL checks and alerts
+        # during this window (Gatus has no per-endpoint maintenance)
+        maintenance = { enabled = true; start = "03:00"; duration = "2h"; timezone = "Europe/Vienna"; };
         ui = {
           title = "nix-server status";
           header = "nix-server";
@@ -151,6 +154,23 @@ in
     port = 8100;
     telemetryLevel = "off";
     withoutConnectionToken = true;            # login is nginx basic auth (see the code entry in catalog.nix)
+    serverDataDir = "/mnt/cache/lib/openvscode-server/data";
+    extensionsDir = "/mnt/cache/lib/openvscode-server/extensions";
     extraArguments = [ "--default-folder=/home/felix/nix-server" ];
   };
+
+  # State of gatus and openvscode-server on the cache tier (like the other services).
+  # Gatus normally runs as a DynamicUser with /var/lib/private/gatus, so it gets a
+  # fixed user here to be able to write to /mnt/cache/lib/gatus.
+  users.users.gatus = { isSystemUser = true; group = "gatus"; };
+  users.groups.gatus = { };
+  systemd.services.gatus.serviceConfig = {
+    DynamicUser = lib.mkForce false;
+    StateDirectory = lib.mkForce null;
+  };
+  systemd.services.gatus.unitConfig.RequiresMountsFor = [ "/mnt/cache/lib" ];
+  systemd.tmpfiles.rules = [
+    "d /mnt/cache/lib/gatus 0750 gatus gatus -"
+    "d /mnt/cache/lib/openvscode-server 0700 felix users -"
+  ];
 }

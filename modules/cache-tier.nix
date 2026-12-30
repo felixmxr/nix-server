@@ -1,7 +1,7 @@
 { pkgs, lib, inputs, ... }:
 
 let
-  stoppedServices = [ "radarr.service" "sonarr.service" "qbittorrent.service" "prowlarr.service" "vaultwarden.service" "plex.service" "phpfpm-nextcloud.service" "postgresql.service" "immich-server.service" "lidarr.service" "podman-yubal.service" "samba-smbd.service" ];
+  stoppedServices = [ "radarr.service" "sonarr.service" "qbittorrent.service" "prowlarr.service" "vaultwarden.service" "plex.service" "phpfpm-nextcloud.service" "postgresql.service" "immich-server.service" "lidarr.service" "podman-yubal.service" "samba-smbd.service" "paperless-web.service" "paperless-consumer.service" "paperless-scheduler.service" "paperless-task-queue.service" ];
 
   snapraidBtrfs = pkgs.writeShellApplication {
     name = "snapraid-btrfs";
@@ -34,7 +34,7 @@ let
     trap '${pkgs.systemd}/bin/systemctl start ${lib.concatStringsSep " " stoppedServices}' EXIT
     echo "[$(date '+%T')] Stopping services: ${lib.concatStringsSep " " stoppedServices}"
     ${pkgs.systemd}/bin/systemctl stop ${lib.concatStringsSep " " stoppedServices}
-    ${cacherScript}/bin/cacher /mnt/storage /mnt/cache /mnt/pool 7 100M "(lib|container|\.snapshots)"
+    ${cacherScript}/bin/cacher /mnt/storage /mnt/cache /mnt/pool 7 100M "(lib|container|\.snapshots|immich/thumbs|immich/encoded-video)"
     echo "[$(date '+%T')] Starting SnapRAID touch + sync"
     snapraid touch
     snapraid-btrfs -C number sync
