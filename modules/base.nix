@@ -1,4 +1,4 @@
-{ pkgs, lib, ... }:
+{ config, pkgs, lib, ... }:
 
 {
   nix.settings.experimental-features = [
@@ -65,6 +65,7 @@
     pciutils
     tree
     claude-code
+    config.boot.kernelPackages.turbostat   # CPU frequency / power / C-state monitor (run with sudo)
   ];
 
   programs.nano = {
