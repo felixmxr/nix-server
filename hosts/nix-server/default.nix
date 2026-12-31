@@ -24,6 +24,7 @@
     ../../modules/filebrowser.nix
     ../../modules/changedetection.nix
     ../../modules/paperless.nix
+    ../../modules/scanner.nix
     ../../modules/tools.nix
 
     #../../modules/services/immich.nix

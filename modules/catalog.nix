@@ -30,6 +30,8 @@
                   nginx = "proxy_buffering off; client_max_body_size 0; auth_basic \"VS Code\"; auth_basic_user_file /mnt/cache/lib/secrets/code.htpasswd;"; };
   paperless   = { group = "Apps";      title = "Paperless";   desc = "Documents";      icon = "paperless-ngx"; port = 28981; health = "http://127.0.0.1:28981/accounts/login/";
                   nginx = "client_max_body_size 0; proxy_read_timeout 300s;"; };
+  scan        = { group = "Tools";     title = "Scanner";     desc = "Scan to Paperless"; icon = "mdi-scanner"; port = 8101; health = "http://127.0.0.1:8101/";
+                  nginx = "client_max_body_size 0; proxy_read_timeout 300s; proxy_buffering off;"; };
   cockpit     = { group = "Tools";     title = "Cockpit";     desc = "Server admin";   icon = "cockpit";     port = 9090; health = "http://127.0.0.1:9090/";
                   nginx = "proxy_buffering off;"; };
   # opens Cockpit on the nightly job: Start button + live log (asks for the felix password)
