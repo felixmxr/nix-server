@@ -26,6 +26,7 @@
     ../../modules/paperless.nix
     ../../modules/scanner.nix
     ../../modules/pinchflat.nix
+    ../../modules/jellyfin.nix
     ../../modules/tools.nix
 
     #../../modules/services/immich.nix

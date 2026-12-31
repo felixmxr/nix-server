@@ -6,6 +6,8 @@
 # `health` is a keyless URL the dashboard pings to show the status dot.
 {
   plex        = { group = "Media";     title = "Plex";        desc = "Media server"; icon = "plex";        url = "https://plex.ethren.eu";        health = "http://127.0.0.1:32400/identity"; };
+  jellyfin    = { group = "Media";     title = "Jellyfin";    desc = "Media server";   icon = "jellyfin";    port = 8096; health = "http://127.0.0.1:8096/health";
+                  nginx = "client_max_body_size 0; proxy_buffering off;"; };
   radarr      = { group = "Media";     title = "Radarr";      desc = "Movies";       icon = "radarr";      port = 7878; health = "http://127.0.0.1:7878/radarr/ping"; };
   sonarr      = { group = "Media";     title = "Sonarr";      desc = "TV shows";     icon = "sonarr";      port = 8989; health = "http://127.0.0.1:8989/sonarr/ping"; };
   prowlarr    = { group = "Media";     title = "Prowlarr";    desc = "Indexers";     icon = "prowlarr";    port = 9696; health = "http://127.0.0.1:9696/prowlarr/ping"; };
