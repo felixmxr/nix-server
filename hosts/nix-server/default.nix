@@ -25,6 +25,7 @@
     ../../modules/changedetection.nix
     ../../modules/paperless.nix
     ../../modules/scanner.nix
+    ../../modules/pinchflat.nix
     ../../modules/tools.nix
 
     #../../modules/services/immich.nix
