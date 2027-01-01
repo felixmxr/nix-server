@@ -80,13 +80,48 @@ in
         default $scheme;
         https   https;
       }
+
+      # How is the visitor connected? (shown as a badge on the dashboard, see /whoami below)
+      # Tunnel traffic comes from cloudflared on this machine (127.0.0.1) and carries the real
+      # visitor address in the CF-Connecting-IP header.
+      geo $conn_net {
+        default          other;
+        127.0.0.1        tunnel;
+        192.168.1.0/24   lan;
+        100.64.0.0/10    tailscale;
+      }
+      map "$conn_net:$http_cf_connecting_ip" $conn_label {
+        default            "Unknown";
+        "~^lan:"           "Local network";
+        "~^tailscale:"     "Tailscale";
+        "~^tunnel:.+"      "Cloudflare";
+        "tunnel:"          "This server";
+      }
+      map $http_cf_connecting_ip $conn_ip {
+        ""      $remote_addr;
+        default $http_cf_connecting_ip;
+      }
     '';
 
     virtualHosts =
       (lib.mapAttrs' (n: a: lib.nameValuePair "${n}.${domain}" (arrHost a.port (a.nginx or ""))) apps)
       // {
         # the dashboard itself
-        "home.${domain}" = arrHost 8082 "";
+        "home.${domain}" = let home = arrHost 8082 ""; in lib.recursiveUpdate home {
+          # plain text "<how> (<address>)", read by the badge script in the dashboard (customJS)
+          locations."= /whoami".extraConfig = ''
+            default_type text/plain;
+            add_header Cache-Control "no-store" always;
+            return 200 "$conn_label ($conn_ip)";
+          '';
+          # the dashboard's custom.js must never be cached (Cloudflare caches *.js by default and
+          # kept serving an old empty copy)
+          locations."= /api/config/custom.js" = home.locations."/" // {
+            extraConfig = home.locations."/".extraConfig + ''
+              add_header Cache-Control "no-store" always;
+            '';
+          };
+        };
 
         # Catch-all: any host name without its own vhost goes to the dashboard.
         "_" = {
@@ -117,6 +152,24 @@ in
     listenPort = 8082;
     # Homepage rejects requests whose Host header is not listed here
     allowedHosts = "home.${domain},192.168.1.3:8082,localhost:8082,127.0.0.1:8082";
+
+    # small badge in the top-right corner: how this browser is connected to the server
+    # (from nginx's /whoami). It is added outside the dashboard's own page content, so the
+    # dashboard does not remove it when it redraws.
+    customJS = ''
+      fetch("/whoami", { cache: "no-store" })
+        .then((r) => (r.ok ? r.text() : ""))
+        .then((t) => {
+          if (!t) return;
+          const b = document.createElement("div");
+          b.textContent = t;
+          b.style.cssText = "position:fixed;right:12px;top:8px;z-index:9999;padding:4px 10px;" +
+            "border-radius:12px;font:12px sans-serif;background:rgba(30,41,59,.85);color:#cbd5e1;" +
+            "border:1px solid rgba(148,163,184,.35);pointer-events:none";
+          document.body.appendChild(b);
+        })
+        .catch((e) => console.warn("connection badge:", e));
+    '';
 
     settings = {
       title = "nix-server";
