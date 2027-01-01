@@ -29,6 +29,7 @@
     ../../modules/jellyfin.nix
     ../../modules/ersatztv.nix
     ../../modules/docuseal.nix
+    ../../modules/jumpbox.nix
     ../../modules/tools.nix
 
     #../../modules/services/immich.nix

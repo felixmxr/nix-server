@@ -40,6 +40,8 @@
                   nginx = "client_max_body_size 0; proxy_read_timeout 300s;"; };
   scan        = { group = "Tools";     title = "Scanner";     desc = "Scan to Paperless"; icon = "mdi-scanner"; port = 8101; health = "http://127.0.0.1:8101/";
                   nginx = "client_max_body_size 0; proxy_read_timeout 300s; proxy_buffering off;"; };
+  jump        = { group = "Tools";     title = "Jump box";    desc = "Browser inside the LAN"; icon = "firefox";  port = 3010; health = "http://127.0.0.1:3010/";
+                  nginx = "proxy_buffering off; proxy_read_timeout 3600s; client_max_body_size 0; auth_basic \"Jump box\"; auth_basic_user_file /mnt/cache/lib/secrets/code.htpasswd;"; };
   cockpit     = { group = "Tools";     title = "Cockpit";     desc = "Server admin";   icon = "cockpit";     port = 9090; health = "http://127.0.0.1:9090/";
                   nginx = "proxy_buffering off;"; };
   # opens Cockpit on the nightly job: Start button + live log (asks for the felix password)

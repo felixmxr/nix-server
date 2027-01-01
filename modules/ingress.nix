@@ -190,6 +190,24 @@ in
     services =
       (lib.mapAttrsToList (g: es: { ${g} = map (e: tile e.name e.value) es; })
         (lib.groupBy (e: e.value.group) (lib.attrsToList catalog)))
+      # start/stop the heavier services by hand to save memory: each tile opens that service
+      # in Cockpit (Start / Stop buttons, asks for the felix password); the status dot shows
+      # whether the service is answering
+      ++ [{
+        "Service control" = map (s: {
+          ${s.title} = {
+            href = "https://cockpit.${domain}/system/services#/${s.unit}";
+            description = "Start / stop (Cockpit)";
+            icon = s.icon;
+            siteMonitor = s.health;
+          };
+        }) [
+          { title = "VS Code service";  unit = "openvscode-server.service"; icon = "vscode";      health = "http://127.0.0.1:8100/version"; }
+          { title = "ErsatzTV service"; unit = "ersatztv.service";          icon = "ersatztv";    health = "http://127.0.0.1:8409/"; }
+          { title = "Jump box service"; unit = "podman-jumpbox.service";    icon = "firefox";     health = "http://127.0.0.1:3010/"; }
+          { title = "Jellyfin service"; unit = "jellyfin.service";          icon = "jellyfin";    health = "http://127.0.0.1:8096/health"; }
+        ];
+      }]
       # live read/write per drive, from Glances
       ++ [{
         "Disk I/O" = map (d: {
