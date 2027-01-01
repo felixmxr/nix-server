@@ -1,7 +1,19 @@
 { pkgs, lib, inputs, ... }:
 
 let
-  stoppedServices = [ "radarr.service" "sonarr.service" "qbittorrent.service" "prowlarr.service" "vaultwarden.service" "plex.service" "phpfpm-nextcloud.service" "postgresql.service" "immich-server.service" "lidarr.service" "podman-yubal.service" "pinchflat.service" "jellyfin.service" "ersatztv.service" "samba-smbd.service" "paperless-web.service" "paperless-consumer.service" "paperless-scheduler.service" "paperless-task-queue.service" ];
+  stoppedServices = [
+    # media, apps, databases, file shares
+    "radarr.service" "sonarr.service" "qbittorrent.service" "prowlarr.service"
+    "vaultwarden.service" "plex.service" "phpfpm-nextcloud.service" "postgresql.service"
+    "immich-server.service" "lidarr.service" "podman-yubal.service" "pinchflat.service"
+    "jellyfin.service" "ersatztv.service" "samba-smbd.service"
+    # paperless
+    "paperless-web.service" "paperless-consumer.service" "paperless-scheduler.service"
+    "paperless-task-queue.service"
+    # tools (their data in /mnt/cache/lib is copied while they are stopped)
+    "podman-jumpbox.service" "docuseal.service" "changedetection-io.service"
+    "openvscode-server.service"
+  ];
 
   snapraidBtrfs = pkgs.writeShellApplication {
     name = "snapraid-btrfs";
@@ -31,9 +43,16 @@ let
   # state instead of going stale until the next night's run.
   nightlyCacheScript = pkgs.writeShellScriptBin "nightly-cache" ''
     export PATH=${lib.makeBinPath [ pkgs.snapraid snapraidBtrfs ]}:$PATH
-    trap '${pkgs.systemd}/bin/systemctl start ${lib.concatStringsSep " " stoppedServices}' EXIT
-    echo "[$(date '+%T')] Stopping services: ${lib.concatStringsSep " " stoppedServices}"
-    ${pkgs.systemd}/bin/systemctl stop ${lib.concatStringsSep " " stoppedServices}
+    # Only services that are running now are stopped and started again afterwards, so a
+    # service that was switched off by hand (e.g. from the dashboard) stays off.
+    running=""
+    for s in ${lib.concatStringsSep " " stoppedServices}; do
+      if ${pkgs.systemd}/bin/systemctl is-active --quiet "$s"; then running="$running $s"; fi
+    done
+    restore() { if [ -n "$running" ]; then ${pkgs.systemd}/bin/systemctl start $running; fi; }
+    trap restore EXIT
+    echo "[$(date '+%T')] Stopping services:$running"
+    if [ -n "$running" ]; then ${pkgs.systemd}/bin/systemctl stop $running; fi
     ${cacherScript}/bin/cacher /mnt/storage /mnt/cache /mnt/pool 7 100M "(lib|container|\.snapshots|immich/thumbs|immich/encoded-video)"
     echo "[$(date '+%T')] Starting SnapRAID touch + sync"
     snapraid touch
