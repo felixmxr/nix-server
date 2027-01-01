@@ -27,6 +27,11 @@
   };
   users.users.qbittorrent.extraGroups = [ "media" ];  # if using the native module
   systemd.services.qbittorrent.serviceConfig.PrivateUsers = lib.mkForce false;
+  # group-writable files (664): Sonarr and Radarr (group media) are then allowed to hardlink
+  # them (fs.protected_hardlinks=1 refuses links to files the user can only read), which
+  # saves the second copy on import. /mnt/storage/media/downloads needs the setgid bit so the
+  # files get group media (chmod g+s).
+  systemd.services.qbittorrent.serviceConfig.UMask = "0002";
   systemd.services.qbittorrent.unitConfig = {
    RequiresMountsFor = [ "/mnt/storage/media" ];
   };
