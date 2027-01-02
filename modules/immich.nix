@@ -9,8 +9,8 @@ in
 #
 # Storage layout (see ingress.nix for the nginx host + dashboard tile):
 #   mediaLocation  /mnt/storage/immich   new uploads go to the cache first (mergerfs "ff");
-#                                        the nightly job copies them to the pool and later
-#                                        evicts what has not been read for 7 days
+#                                        the nightly job copies them to the pool and then
+#                                        removes them from the cache (NOCACHE in cache-tier.nix)
 #   thumbs/        bind-mounted from /mnt/cache/lib/immich/thumbs        -> stays on the NVMe
 #   encoded-video/ bind-mounted from /mnt/cache/lib/immich/encoded-video -> stays on the NVMe
 # ("lib" is exempt from the nightly eviction, but still backed up to the pool.)
