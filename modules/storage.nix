@@ -105,6 +105,22 @@ in
     '';
   };
 
+  # hd-idle: spins a drive down after 5 minutes without I/O, judged from /proc/diskstats. The old
+  # server used it too. The drives' own 5-minute timer (hdd-spindown above) did not reliably
+  # put them to sleep (sdb never slept for a whole day), and this also works when the drive
+  # only reports one of the idle_A/B/C levels. -s 1 resolves the by-id names to /dev/sdX at
+  # start, -c ata sends the ATA STANDBY command, -i 0 = never for every other disk.
+  systemd.services.hd-idle = {
+    description = "Spin down idle HDDs (hd-idle)";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "local-fs.target" ];
+    serviceConfig = {
+      ExecStart = "${pkgs.hd-idle}/bin/hd-idle -s 1 -c ata -i 0 "
+        + lib.concatMapStringsSep " " (d: "-a ${d} -i 300") (lib.attrValues drives);
+      Restart = "on-failure";
+    };
+  };
+
   services.smartd = {
     enable = true;
     autodetect = false;

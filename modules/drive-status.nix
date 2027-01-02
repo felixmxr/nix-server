@@ -6,6 +6,12 @@
 # (data1, data2, parity; found through the stable by-id names) and shows the kernel device name
 # it currently has, because the letters (sdb, sdc, sdd) can change after a reboot. Served on
 # 127.0.0.1:8095 for Homepage's customapi widget.
+#
+# The same states are published to MQTT (Home Assistant at 192.168.1.4), exactly like the old
+# server's root cron job did: topic server/<sdX>, payload "standby" or "active/idle". Those
+# topics feed the "Server sdX" sensors and the "sdX OnTime/starts" statistics in Home Assistant.
+# The broker login is NOT in this repo: /mnt/cache/lib/secrets/mqtt.env (MQTT_USER, MQTT_PASS).
+# Without that file nothing is published.
 let
   # same by-id names as in storage.nix
   drives = {
@@ -15,14 +21,17 @@ let
   };
 
   script = pkgs.writeShellScript "drive-status" ''
-    export PATH=${lib.makeBinPath [ pkgs.smartmontools pkgs.coreutils pkgs.gnugrep ]}
+    export PATH=${lib.makeBinPath [ pkgs.smartmontools pkgs.coreutils pkgs.gnugrep pkgs.mosquitto ]}
     out=/run/drive-status/drives.json
     json=""
     ${lib.concatStringsSep "\n" (lib.mapAttrsToList (role: id: ''
       dev=$(readlink -f /dev/disk/by-id/${id}) || dev=""
       if [ -b "$dev" ]; then
         name=$(basename "$dev")
-        if smartctl -n standby -i "$dev" 2>&1 | grep -q "STANDBY"; then s="Asleep"; else s="Awake"; fi
+        if smartctl -n standby -i "$dev" 2>&1 | grep -q "STANDBY"; then s="Asleep"; p="standby"; else s="Awake"; p="active/idle"; fi
+        if [ -n "$MQTT_PASS" ]; then
+          timeout 10 mosquitto_pub -h 192.168.1.4 -u "$MQTT_USER" -P "$MQTT_PASS" -t "server/$name" -m "$p" || true
+        fi
         json="$json\"${role}\":\"$name $s\","
       else
         json="$json\"${role}\":\"missing\","
@@ -38,6 +47,7 @@ in
     serviceConfig = {
       Type = "oneshot";
       ExecStart = script;
+      EnvironmentFile = "-/mnt/cache/lib/secrets/mqtt.env";   # optional: no file, no MQTT
       RuntimeDirectory = "drive-status";
       RuntimeDirectoryPreserve = "yes";
       RuntimeDirectoryMode = "0755";
