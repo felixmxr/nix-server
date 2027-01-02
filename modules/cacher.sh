@@ -1,9 +1,11 @@
 #!/bin/bash
 
-if [ $# != 6 ] && [ $# != 7 ]; then
-  echo "usage: $0 <merged-pool> <cache-drive> <slow-pool> <days-old> <size> <(forcecache|directories)> [<(nocache|directories)>]"
+if [ $# -lt 6 ] || [ $# -gt 9 ]; then
+  echo "usage: $0 <merged-pool> <cache-drive> <slow-pool> <days-old> <size> <(forcecache|directories)> [<(nocache|directories)>] [<percent>] [<mirror-dir>]"
   echo "  forcecache: stay on the cache: never copied from the pool, never removed from the cache"
   echo "  nocache:    stay off the cache: never copied from the pool, and removed from the cache (it was copied to the pool first)"
+  echo "  percent:    how much of the cache drive the cached files may use (default 50)"
+  echo "  mirror-dir: top-level directory whose copy on the pool is kept identical (files deleted on the cache are deleted there too)"
   exit 1
 fi
 
@@ -15,6 +17,8 @@ DAYS="${4}"
 SIZE="${5}"
 FORCECACHE="${6}"         # pinned: stays on the cache
 NOCACHE="${7:-(__none__)}"    # nocache: stays off the cache (default: matches nothing)
+PERCENT="${8:-50}"
+MIRROR="${9:-}"
 
 # 0 = all fine, 1 = something failed (the run went on, nothing unsafe was deleted),
 # 2 = stopped before doing anything because a drive is not mounted
@@ -31,7 +35,21 @@ done
 #copy from CACHE to SLOW: for backup and clean start
 start=`date +%s`
 echo "[$(date '+%T')] Starting backup copy: ${CACHE} -> ${SLOW}"
-rsync -uaxHAXES --partial --info=progress2,name1 "${CACHE}/" "${SLOW}/" || { echo "ERROR: backup copy failed (rsync exit code $?)"; STATUS=1; }
+rsync -uaxHAXES --info=stats1 ${MIRROR:+--exclude="/${MIRROR}/"} "${CACHE}/" "${SLOW}/" || { echo "ERROR: backup copy failed (rsync exit code $?)"; STATUS=1; }
+
+#the mirror directory gets an exact copy, including deletions: leftover old database files next
+#to newer ones would make a restore unreliable. Never mirror an empty or missing directory.
+if [ -n "${MIRROR}" ]
+then
+  if [ -n "$(ls -A "${CACHE}/${MIRROR}" 2>/dev/null)" ]
+  then
+    echo "[$(date '+%T')] Mirroring ${CACHE}/${MIRROR} -> ${SLOW}/${MIRROR}"
+    rsync -axHAXES --delete --stats "${CACHE}/${MIRROR}/" "${SLOW}/${MIRROR}/" || { echo "ERROR: mirror copy failed (rsync exit code $?)"; STATUS=1; }
+  else
+    echo "ERROR: ${CACHE}/${MIRROR} is empty or missing, not mirrored"
+    STATUS=1
+  fi
+fi
 echo "[$(date '+%T')] Backup copy done in $(($(date +%s)-start)) seconds"
 echo
 
@@ -48,8 +66,8 @@ LARGE=$( echo "${LARGE}" | sort -k1 -n -r )
 ALL="${SMALL}
 ${LARGE}"
 
-#calculate the 50% LIMIT of the CACHE drive in bytes
-LIMIT=$( echo $(df --output=size "${CACHE}" | grep -v 1K)"*1024*50/100" | bc )
+#calculate how many bytes PERCENT of the CACHE drive are
+LIMIT=$( echo $(df --output=size "${CACHE}" | grep -v 1K)"*1024*${PERCENT}/100" | bc )
 
 #create list of files TOCOPYP which total less than the LIMIT
 TOCOPYP=$( echo "${ALL}" | awk -vl="$LIMIT" '{ t+=$2; if(t<l){print $0;} }' | awk NF )
@@ -61,7 +79,6 @@ EXIST=$( find "${CACHE}" -regextype posix-extended -type d -regex "${CACHE}/${FO
 #create list of files on the cache to be removed
 TOREM=$( comm -23 <(echo "${EXIST}" | sort ) <(echo "${TOCOPY}" | sort) | awk NF )
 echo "[$(date '+%T')] File list built in $(($(date +%s)-start)) seconds"
-echo $(echo "${SMALL}" | wc -l) "small files need" $(echo "${SMALL}" | awk '{t+=$2} END{printf "%.0f",t}' | numfmt --to=iec --format="%.2f")"B to cache"
 echo
 
 #remove files from cache, but ONLY those with an identical copy (same size and modification time)
@@ -87,20 +104,21 @@ then
   echo
 fi
 
-#rsync files in the list from SLOW to CACHE: quiet,only update if newer, preserve file properties, show progress
+#rsync files in the list from SLOW to CACHE: only update if newer, preserve file properties
 start=`date +%s`
 echo "[$(date '+%T')] Caching $(echo "$TOCOPY" | wc -l) files from ${SLOW} -> ${CACHE}:"
-echo "${TOCOPY}"
 echo
-echo "${TOCOPY}" | rsync -uaxHAXES --partial --info=progress2,name1 --files-from=- $SLOW $CACHE || { echo "ERROR: cache-fill copy failed (rsync exit code $?)"; STATUS=1; }
+echo "${TOCOPY}" | rsync -uaxHAXES --info=stats1 --files-from=- "${SLOW}" "${CACHE}" || { echo "ERROR: cache-fill copy failed (rsync exit code $?)"; STATUS=1; }
 echo "[$(date '+%T')] Cache-fill copy done in $(($(date +%s)-start)) seconds"
 echo
 
-#print info
+#print info (counts only the selected files, not the forcecache directories)
+human() { numfmt --to=iec --format="%.1f"; }
+sum() { awk '{t+=$2} END{printf "%.0f\n",t}'; }
+LARGESEL=$( comm -12 <(echo "${LARGE}" | sort) <(echo "${TOCOPYP}" | sort) )
 echo "[$(date '+%T')] Summary:"
-echo $(find $CACHE -type f | wc -l ) "of" $(echo "${TOCOPY}" | wc -l) "files are now cached"
-echo $(find $CACHE -type f -printf "%s\n" | awk '{t+=$0} END{printf "%.0f",t}') "of" $(echo "${TOCOPYP}" | awk '{t+=$2} END{printf "%.0f",t}') "bytes cached"
-echo "limit was ${LIMIT}"
-echo "$CACHE is at" $(df --output=pcent /mnt/cache | grep -v Use)
+echo "recently used: $(echo "${SMALL}" | awk NF | wc -l) small files ($(echo "${SMALL}" | sum | human)B), $(echo "${LARGE}" | awk NF | wc -l) large files ($(echo "${LARGE}" | sum | human)B)"
+echo "cached:        $(echo "${TOCOPYP}" | awk NF | wc -l) files ($(echo "${TOCOPYP}" | sum | human)B of $(echo "${LIMIT}" | human)B allowed), $(echo "${LARGESEL}" | awk NF | wc -l) of them large"
+echo "${CACHE} is at $(df --output=pcent "${CACHE}" | tail -1 | tr -d ' ')"
 
 exit $STATUS
