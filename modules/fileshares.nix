@@ -50,7 +50,7 @@
       };
       # Time Machine backups for the Macs (shared 500 GB limit for all of them)
       timemachine = {
-        path = "/mnt/storage/timemachine";
+        path = "/mnt/pool/timemachine";   # straight onto the HDD pool: the bundles are not cached on the NVMe (excluded in cache-tier.nix)
         browseable = "yes";
         "read only" = "no";
         "valid users" = "felixmxr";

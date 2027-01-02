@@ -53,7 +53,7 @@ let
     trap restore EXIT
     echo "[$(date '+%T')] Stopping services:$running"
     if [ -n "$running" ]; then ${pkgs.systemd}/bin/systemctl stop $running; fi
-    ${cacherScript}/bin/cacher /mnt/storage /mnt/cache /mnt/pool 7 100M "(lib|container|\.snapshots|immich/thumbs|immich/encoded-video)"
+    ${cacherScript}/bin/cacher /mnt/storage /mnt/cache /mnt/pool 7 100M "(lib|container|\.snapshots|immich/thumbs|immich/encoded-video|timemachine)"
     echo "[$(date '+%T')] Starting SnapRAID touch + sync"
     snapraid touch
     snapraid-btrfs -C number sync
