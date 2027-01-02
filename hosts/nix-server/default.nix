@@ -30,6 +30,7 @@
     ../../modules/ersatztv.nix
     ../../modules/docuseal.nix
     ../../modules/jumpbox.nix
+    ../../modules/drive-status.nix
     ../../modules/tools.nix
 
     #../../modules/services/immich.nix

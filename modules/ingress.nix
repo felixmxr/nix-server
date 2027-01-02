@@ -210,7 +210,7 @@ in
       }]
       # live read/write per drive, from Glances
       ++ [{
-        "Disk I/O" = map (d: {
+        "Disk I/O" = (map (d: {
           ${d.title} = {
             description = d.desc;
             widget = { type = "glances"; url = "http://127.0.0.1:61208"; version = 4; metric = "disk:${d.dev}"; chart = false; refreshInterval = 10000; };
@@ -222,7 +222,19 @@ in
           { dev = "sdb";       title = "sdb";  desc = "HDD"; }
           { dev = "sdc";       title = "sdc";  desc = "HDD"; }
           { dev = "sdd";       title = "sdd";  desc = "HDD"; }
-        ];
+        ]) ++ [{
+          # one compact tile for the sleep state of the three HDDs (drive-status.nix; read
+          # without waking the drives)
+          "Drive power" = {
+            description = "Which disk is which, and is it asleep";
+            widget = {
+              type = "customapi";
+              url = "http://127.0.0.1:8095/drives.json";
+              refreshInterval = 15000;
+              mappings = map (role: { field = role; label = role; format = "text"; }) [ "data1" "data2" "parity" ];
+            };
+          };
+        }];
       }];
   };
 

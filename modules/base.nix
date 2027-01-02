@@ -119,6 +119,8 @@
         { command = "/run/current-system/sw/bin/hdparm -Y *"; options = [ "NOPASSWD" ]; }
         { command = "/run/current-system/sw/bin/hdparm -S * *"; options = [ "NOPASSWD" ]; }
         { command = "/run/current-system/sw/bin/hdparm -I *"; options = [ "NOPASSWD" ]; }
+        # real power state without waking a sleeping drive (hdparm -C says "unknown" for idle_A/B/C)
+        { command = "/run/current-system/sw/bin/smartctl -n standby -i /dev/sd?"; options = [ "NOPASSWD" ]; }
       ];
     }
   ];
